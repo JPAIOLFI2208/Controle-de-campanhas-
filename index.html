@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Witly · Data Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════════════════════ */
+:root{
+  --ink:#120829;--ink-2:#3D2659;--ink-3:#7B6897;--ink-4:#A699BB;
+  --brand:#7B10EF;--brand-d:#553682;--brand-h:#6A0DCC;--brand-l:#C084FC;
+  --bg:#F4EFFD;--surface:#FFF;--surface-2:#FAF7FF;
+  --border:#E4D8FC;--border-2:#F0EAFF;
+  --sidebar:#120829;--s-hover:rgba(123,16,239,.13);--s-active:rgba(123,16,239,.22);
+  --s-div:rgba(255,255,255,.07);
+  --ok:#15803D;--ok-bg:#F0FDF4;--ok-border:#86EFAC;
+  --warn:#D97706;--warn-bg:#FFFBEB;--warn-border:#FDE68A;
+  --err:#DC2626;--err-bg:#FEF2F2;--err-border:#FCA5A5;
+  --auto:#7B10EF;--auto-bg:#EDE0FF;
+  --r:14px;--r-sm:9px;--r-xs:6px;
+  --sh-sm:0 1px 3px rgba(18,8,41,.06),0 1px 2px rgba(18,8,41,.04);
+  --sh:0 4px 16px rgba(18,8,41,.06),0 1px 3px rgba(18,8,41,.04);
+  --sh-lg:0 8px 32px rgba(18,8,41,.12);
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);display:flex;min-height:100vh;line-height:1.5}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════════════ */
+.sidebar{width:260px;min-height:100vh;background:var(--sidebar);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:50;overflow-y:auto}
+.sidebar-logo{padding:24px 22px 18px;border-bottom:1px solid var(--s-div)}
+.sidebar-logo svg{display:block;width:82px;height:auto}
+.sidebar-steps{padding:12px 10px;flex:1}
+.step-section-label{padding:12px 12px 5px;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.22)}
+.step-sep{height:1px;background:var(--s-div);margin:6px 12px}
+.step-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r-sm);cursor:pointer;transition:background .14s;position:relative;user-select:none}
+.step-item:hover:not(.is-current):not(.is-disabled){background:var(--s-hover)}
+.step-item.is-current{background:var(--s-active)}
+.step-item.is-current::before{content:'';position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--brand);border-radius:0 3px 3px 0}
+.step-item.is-disabled{opacity:.3;cursor:not-allowed}
+.step-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;transition:background .2s}
+.step-dot.pending{background:rgba(255,255,255,.1);color:rgba(255,255,255,.4);border:1.5px solid rgba(255,255,255,.15)}
+.step-dot.current{background:var(--brand);color:#fff}
+.step-dot.done{background:#15803D;color:#fff}
+.step-dot.skipped{background:var(--warn);color:#fff}
+.step-dot svg{width:11px;height:11px}
+.step-label{flex:1;overflow:hidden}
+.step-name{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.step-item.is-current .step-name{color:#fff}
+.step-item:hover:not(.is-current):not(.is-disabled) .step-name{color:rgba(255,255,255,.8)}
+.step-dot.done~.step-label .step-name,.step-item.done-item .step-name{color:rgba(255,255,255,.55)}
+.step-badge{font-size:8.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:20px;flex-shrink:0}
+.step-badge.req{background:rgba(123,16,239,.25);color:#C084FC}
+.step-badge.opt{background:rgba(217,119,6,.2);color:#FCD34D}
+.step-badge.done-badge{background:rgba(21,128,61,.25);color:#86EFAC}
+.step-badge.skip-badge{background:rgba(217,119,6,.2);color:#FCD34D}
+
+/* ══════════════════════════════════════════════════════════
+   MAIN
+══════════════════════════════════════════════════════════ */
+.main{margin-left:260px;flex:1;padding:38px 44px 70px;max-width:960px}
+
+/* ══════════════════════════════════════════════════════════
+   STEP PAGES
+══════════════════════════════════════════════════════════ */
+.step-page{display:none}
+.step-page.is-active{display:block}
+.step-header{margin-bottom:28px}
+.step-breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink-3);margin-bottom:10px}
+.step-breadcrumb-sep{opacity:.4}
+.step-title{font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-.025em;line-height:1.2;display:flex;align-items:center;gap:10px}
+.step-desc{margin-top:7px;font-size:13.5px;color:var(--ink-2);opacity:.8}
+.step-desc code{font-size:12px;background:var(--border-2);padding:1px 6px;border-radius:4px;font-family:ui-monospace,monospace;color:var(--brand-d)}
+.table-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.table-badge.required{background:#EDE0FF;color:var(--brand-d)}
+.table-badge.optional{background:#FEF3C7;color:#92400E}
+
+/* ══════════════════════════════════════════════════════════
+   FORM BLOCKS
+══════════════════════════════════════════════════════════ */
+.form-block{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r);box-shadow:var(--sh-sm);padding:26px 30px;margin-bottom:18px}
+.block-header{display:flex;align-items:flex-start;gap:14px;padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid var(--border-2)}
+.block-icon{width:38px;height:38px;flex-shrink:0;background:linear-gradient(135deg,#EDE0FF,#D8C5FF);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.block-icon svg{width:18px;height:18px;color:var(--brand-d)}
+.block-title{font-size:14px;font-weight:700;color:var(--ink)}
+.block-subtitle{font-size:12px;color:var(--ink-3);margin-top:3px}
+
+/* ══════════════════════════════════════════════════════════
+   GRID
+══════════════════════════════════════════════════════════ */
+.grid{display:grid;gap:18px}
+.g-2{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:1fr 1fr 1fr}
+.g-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.sp-2{grid-column:span 2}
+.sp-3{grid-column:span 3}
+.sp-all{grid-column:1/-1}
+
+/* ══════════════════════════════════════════════════════════
+   FIELDS
+══════════════════════════════════════════════════════════ */
+.field{display:flex;flex-direction:column;gap:5px;transition:max-height .3s ease,opacity .25s ease,margin .25s ease;overflow:hidden}
+.field.is-hidden{max-height:0!important;opacity:0;pointer-events:none;margin:0!important}
+.field.is-visible{max-height:300px;opacity:1}
+.f-label{font-size:12.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.req-dot{display:inline-block;width:5px;height:5px;background:var(--brand);border-radius:50%;margin-bottom:2px;flex-shrink:0}
+.f-hint{font-size:11.5px;color:var(--ink-3)}
+.f-err{font-size:11.5px;color:var(--err);font-weight:500;display:none}
+.f-err.show{display:block}
+.f-input,.f-select{width:100%;height:42px;padding:0 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13.5px;color:var(--ink);background:var(--surface);outline:none;transition:border-color .14s,box-shadow .14s}
+.f-input::placeholder{color:var(--ink-4)}
+.f-input:focus,.f-select:focus{border-color:var(--brand);box-shadow:0 0 0 3.5px rgba(123,16,239,.1)}
+.f-input.has-error,.f-select.has-error{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.08)}
+.f-input.is-auto{border-color:var(--brand-l);background:var(--auto-bg);color:var(--brand-d)}
+.f-input.is-auto:focus{border-color:var(--brand);background:var(--surface);color:var(--ink)}
+.f-select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237B6897' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:38px}
+input[type="number"].f-input{padding-right:8px}
+input[type="datetime-local"].f-input{padding:0 10px;color-scheme:light}
+/* readonly style */
+.f-input[readonly]{background:var(--surface-2);cursor:default;border-style:dashed}
+
+/* auto-fill badge */
+.auto-badge{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--auto-bg);color:var(--brand-d);border:1px solid #C4A8F0;padding:1px 7px;border-radius:20px}
+.auto-badge svg{width:9px;height:9px}
+.edit-auto-btn{font-size:10px;color:var(--brand);cursor:pointer;text-decoration:underline;background:none;border:none;padding:0;font-family:var(--font);font-weight:600}
+
+/* ══════════════════════════════════════════════════════════
+   TOOLTIP
+══════════════════════════════════════════════════════════ */
+.tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--border);color:var(--ink-3);font-size:9px;font-weight:800;cursor:help;flex-shrink:0;transition:background .1s}
+.tip:hover{background:var(--brand-l);color:#fff}
+/* Tooltip rendered by JS into body — not clipped by overflow:hidden parents */
+#global-tip{position:fixed;background:var(--ink);color:#fff;font-size:12px;font-weight:400;line-height:1.55;padding:9px 13px;border-radius:9px;max-width:240px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:9998;box-shadow:0 8px 32px rgba(18,8,41,.18);font-family:var(--font)}
+#global-tip.visible{opacity:1}
+#global-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--ink)}
+
+/* ══════════════════════════════════════════════════════════
+   CURRENCY
+══════════════════════════════════════════════════════════ */
+.currency-wrap{position:relative}
+.currency-prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--ink-3);pointer-events:none;z-index:1}
+.currency-wrap .f-input{padding-left:38px}
+
+/* ══════════════════════════════════════════════════════════
+   TOGGLE
+══════════════════════════════════════════════════════════ */
+.toggle-wrap{display:flex;align-items:center;gap:12px;height:42px;padding:0 14px;background:var(--surface-2);border:1.5px solid var(--border);border-radius:var(--r-sm);cursor:pointer;user-select:none;transition:border-color .14s}
+.toggle-wrap:hover{border-color:var(--brand-l)}
+.toggle-wrap input[type="checkbox"]{width:16px;height:16px;accent-color:var(--brand);cursor:pointer;flex-shrink:0}
+.toggle-main{font-size:13.5px;font-weight:600;color:var(--ink)}
+.toggle-sub{font-size:10.5px;color:var(--ink-3)}
+
+/* ══════════════════════════════════════════════════════════
+   TAG INPUT
+══════════════════════════════════════════════════════════ */
+.tag-field{min-height:44px;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:5px 8px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:5px;cursor:text;transition:border-color .14s,box-shadow .14s;background:var(--surface)}
+.tag-field:focus-within{border-color:var(--brand);box-shadow:0 0 0 3.5px rgba(123,16,239,.1)}
+.tag-chip{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#EDE0FF,#D8C5FF);color:#3D2659;border:1px solid #C4A8F0;border-radius:5px;padding:3px 7px 3px 10px;font-size:11.5px;font-weight:600;font-family:ui-monospace,monospace;line-height:1.5;max-width:240px;margin-top:1px}
+.tag-chip-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag-rm{cursor:pointer;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:#6B3FA0;border-radius:3px;font-size:13px;font-weight:700;line-height:1;opacity:.55;transition:opacity .1s;flex-shrink:0}
+.tag-rm:hover{opacity:1;background:rgba(107,63,160,.15)}
+.tag-txt{border:none;outline:none;font-family:var(--font);font-size:13px;color:var(--ink);min-width:100px;flex:1;padding:5px 6px;background:transparent;margin-top:1px}
+.tag-txt::placeholder{color:var(--ink-4)}
+.tag-hint{font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:4px;margin-top:2px}
+.kbd{display:inline-flex;align-items:center;background:var(--border-2);color:var(--ink-2);font-family:ui-monospace,monospace;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;border:1px solid var(--border)}
+.products-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+/* ══════════════════════════════════════════════════════════
+   DDL NOTICE (placeholder tables)
+══════════════════════════════════════════════════════════ */
+.ddl-notice{background:var(--warn-bg);border:1.5px dashed var(--warn-border);border-radius:var(--r-sm);padding:16px 20px;display:flex;gap:12px;align-items:flex-start}
+.ddl-notice-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.ddl-notice-title{font-size:13px;font-weight:700;color:#92400E}
+.ddl-notice-desc{font-size:12px;color:#A16207;margin-top:3px;line-height:1.6}
+.ddl-notice-desc code{background:#FEF3C7;padding:1px 5px;border-radius:3px;font-family:ui-monospace,monospace;font-size:11px}
+
+/* ══════════════════════════════════════════════════════════
+   CLIENT CARD
+══════════════════════════════════════════════════════════ */
+.client-card{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r);box-shadow:var(--sh-sm);padding:26px 30px;margin-bottom:18px}
+.intro-hero{background:linear-gradient(135deg,var(--brand-d) 0%,var(--brand) 100%);border-radius:var(--r);padding:30px 32px;margin-bottom:24px;color:#fff}
+.intro-hero h2{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.intro-hero p{font-size:13.5px;opacity:.85;line-height:1.7}
+.flow-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.flow-pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px}
+.flow-pill.req-pill{background:rgba(255,255,255,.2)}
+.flow-pill.opt-pill{background:rgba(255,200,0,.15);border-color:rgba(255,200,0,.3)}
+
+/* ══════════════════════════════════════════════════════════
+   SHARED FIELD HIGHLIGHT (Identificação step)
+══════════════════════════════════════════════════════════ */
+.shared-field-wrap{background:linear-gradient(135deg,#EDE0FF,#DDD0FF);border:2px solid #C4A8F0;border-radius:var(--r);padding:20px 24px;margin-bottom:18px}
+.shared-field-wrap .label-tag{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-d);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.shared-field-wrap .label-tag svg{width:12px;height:12px}
+.shared-field-wrap .shared-desc{font-size:12px;color:var(--ink-2);margin-top:8px;line-height:1.6}
+
+/* ══════════════════════════════════════════════════════════
+   BUTTONS
+══════════════════════════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:var(--r-sm);font-family:var(--font);font-size:13.5px;font-weight:700;cursor:pointer;border:none;transition:all .14s;user-select:none;white-space:nowrap}
+.btn svg{width:15px;height:15px;flex-shrink:0}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--brand-h);box-shadow:0 4px 14px rgba(123,16,239,.4);transform:translateY(-1px)}
+.btn-primary:active:not(:disabled){transform:translateY(0);box-shadow:none}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--ink-2);border:1.5px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--brand-l);color:var(--ink)}
+.btn-skip{background:transparent;color:var(--warn);border:1.5px solid var(--warn-border);font-size:12.5px;padding:8px 16px}
+.btn-skip:hover{background:var(--warn-bg)}
+.btn-back{background:transparent;color:var(--ink-3);border:1.5px solid var(--border);font-size:12.5px;padding:8px 16px}
+.btn-back:hover{background:var(--surface-2);color:var(--ink)}
+.form-actions{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r);box-shadow:var(--sh-sm);padding:18px 30px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.form-actions-right{display:flex;align-items:center;gap:10px}
+
+/* ══════════════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════════════ */
+.toast-host{position:fixed;top:22px;right:26px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{padding:12px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:600;display:flex;align-items:flex-start;gap:10px;box-shadow:var(--sh-lg);pointer-events:all;max-width:380px;animation:toast-in .3s cubic-bezier(.34,1.56,.64,1)}
+.toast-success{background:var(--ok-bg);border:1px solid var(--ok-border);color:var(--ok)}
+.toast-error{background:var(--err-bg);border:1px solid var(--err-border);color:var(--err)}
+.toast-warn{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn)}
+.toast-icon{width:17px;height:17px;flex-shrink:0;margin-top:1px}
+.toast-title{font-size:13px;font-weight:700}
+.toast-msg{font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
+@keyframes toast-in{from{opacity:0;transform:translateX(18px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
+/* Spinner */
+.spinner{width:15px;height:15px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══════════════════════════════════════════════════════════
+   CONCLUSION
+══════════════════════════════════════════════════════════ */
+.summary-card{background:var(--surface);border:1px solid var(--border-2);border-radius:var(--r);box-shadow:var(--sh-sm);padding:24px 28px;margin-bottom:14px;display:flex;align-items:center;gap:16px}
+.summary-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.summary-icon.ok{background:#F0FDF4}
+.summary-icon.skip{background:#FFFBEB}
+.summary-icon.pending{background:var(--border-2)}
+.summary-icon svg{width:20px;height:20px}
+.summary-name{font-size:13.5px;font-weight:700;color:var(--ink)}
+.summary-status{font-size:12px;color:var(--ink-3);margin-top:2px}
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════════════════ */
+@media(max-width:1100px){.g-4{grid-template-columns:1fr 1fr}.g-3{grid-template-columns:1fr 1fr}.sp-3{grid-column:span 2}.products-grid{grid-template-columns:1fr}}
+@media(max-width:860px){.g-3,.g-4{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.sidebar{transform:translateX(-100%)}.main{margin-left:0;padding:24px 18px 50px}.g-2,.g-3,.g-4{grid-template-columns:1fr}.sp-2,.sp-3,.sp-all{grid-column:span 1}.products-grid{grid-template-columns:1fr}.form-block{padding:18px 20px}}
+
+/* ══════════════════════════════════════════════════════════
+   REPEATER
+══════════════════════════════════════════════════════════ */
+.repeater-container { display:flex; flex-direction:column; gap:12px; }
+.repeater-item { background:var(--surface-2); border:1.5px solid var(--border); border-radius:var(--r-sm); padding:18px 20px; position:relative; }
+.repeater-item-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.repeater-item-label { font-size:11px; font-weight:700; color:var(--ink-3); text-transform:uppercase; letter-spacing:.09em; }
+.repeater-rm { background:none; border:none; cursor:pointer; color:var(--ink-3); padding:4px 8px; border-radius:var(--r-xs); font-size:12px; font-weight:600; transition:color .12s, background .12s; }
+.repeater-rm:hover { color:var(--err); background:var(--err-bg); }
+.repeater-add-btn { display:flex; align-items:center; gap:8px; width:100%; padding:11px 18px; background:var(--surface); border:1.5px dashed var(--border); border-radius:var(--r-sm); font-family:var(--font); font-size:13px; font-weight:600; color:var(--brand); cursor:pointer; transition:border-color .14s, background .14s; }
+.repeater-add-btn:hover { border-color:var(--brand-l); background:var(--auto-bg); }
+.repeater-add-btn svg { width:15px; height:15px; }
+/* Percentage input wrapper */
+.pct-wrap { position:relative; }
+.pct-suffix { position:absolute; right:13px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; color:var(--ink-3); pointer-events:none; }
+.pct-wrap .f-input { padding-right:34px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 374 143" xmlns="http://www.w3.org/2000/svg" aria-label="Witly">
+      <path fill="#FFF" d="M227.106 86.2504C226.639 85.7832 226.008 85.468 225.384 85.6256 224.759 85.6256 224.286 85.9408 223.819 86.408 220.689 90.6353 217.087 92.6729 212.387 92.6729 206.595 92.6729 203.617 88.6032 203.617 80.7736L203.617 59.0069C203.617 57.7573 203.831 59.0463 203.831 51.0928L230.551 51.0196C231.8 51.0196 232.74 50.0796 232.74 48.83L232.74 31.1386C232.74 30.041 231.8 29.101 230.551 29.101L203.623 29.101 203.623 13.4472C203.623 12.6648 203.155 12.04 202.525 11.5672 201.9 11.252 201.118 11.252 200.487 11.5672L177.629 23.3089C177.004 23.7761 176.531 24.4066 176.531 25.3466L176.531 52.9053C176.531 54.0029 176.531 50.2428 176.531 83.2784 176.531 104.572 189.838 118.819 211.447 118.819 223.661 118.819 234.778 113.809 243.233 104.882 244.015 104.099 244.015 102.692 243.233 101.904L227.106 86.2448Z"/>
+      <path fill="#FFF" d="M277.523 12.192 254.817 0.2927C254.034-.0225 253.252-.0225 252.627.4503 252.002.7655 251.687 1.3903 251.687 2.1727L251.687 115.532C251.687 116.629 252.627 117.569 253.725 117.569L276.583 117.569C277.681 117.569 278.621 116.629 278.621 115.532L278.621 14.072C278.621 13.132 278.154 12.5072 277.523 12.192Z"/>
+      <path fill="#FFF" d="M357.216 74.1991 373.658 32.0786C373.973 31.4538 373.816 30.6714 373.5 30.041 373.033 29.5738 372.403 29.101 371.778 29.101L351.582 29.101C350.799 29.101 350.017 29.7258 349.702 30.5082L335.455 67.1462C334.988 68.4014 336.677 63.4762 333.299 73.6081L316.199 30.5082C315.884 29.7258 314.944 29.101 314.161 29.101L289.423 29.101C288.798 29.101 288.173 29.5682 287.7 30.041 287.385 30.6658 287.233 31.4482 287.543 32.0786L318.389 110.837 307.114 139.961C306.799 140.743 306.956 141.368 307.272 141.998 307.739 142.623 308.369 142.938 309.152 142.938L328.723 142.938C329.663 142.938 330.445 142.471 330.761 141.531L349.234 94.5585"/>
+      <path fill="#FFF" d="M128.782 29.6076C128.467 28.9828 127.842 28.6676 127.059 28.6676L107.33 28.6676C106.548 28.6676 105.766 29.2924 105.45 30.0748L90.5733 70.4728 75.6964 30.0748C75.3811 29.2924 74.5987 28.6676 73.6587 28.6676L59.4122 28.6676C58.4722 28.6676 57.6898 29.2924 57.3746 30.0748L45.0868 64.7314 45.16 64.7708 43.0605 70.4728 28.3524 30.0748C28.0372 29.2924 27.2547 28.6676 26.3147 28.6676L2.04889 28.6676C1.42409 28.6676 .793664 28.9828 .326472 29.6076 .0112576 30.2324-.14072 30.8628.168865 31.4876L31.0148 115.723C31.33 116.505 32.1124 117.13 33.0524 117.13L48.7118 117.13C49.6518 117.13 50.4342 116.505 50.7494 115.723L62.1816 84.5618 65.0129 76.5801 78.5333 115.723C78.8485 116.505 79.6309 117.13 80.4133 117.13L96.0727 117.13C97.0127 117.13 97.7951 116.505 98.1103 115.723L129.097 31.4876C129.255 30.8628 129.255 30.238 128.782 29.6076Z"/>
+      <path fill="#FFF" d="M163.692 48.5823 149.597 41.3775C143.034 38.276 150.351 41.6533 137.968 36.0244L137.855 116.224C137.855 117.321 138.795 118.261 140.045 118.261L162.746 118.261C163.844 118.261 164.784 117.321 164.784 116.224L164.784 50.4624C164.784 49.68 164.316 49.0552 163.686 48.5823Z"/>
+      <path fill="#FFF" d="M167.806 16.605C167.806 25.7757 160.372 33.21 151.201 33.21 142.031 33.21 134.596 25.7757 134.596 16.605 134.596 7.43432 142.031 0 151.201 0 160.372 0 167.806 7.43432 167.806 16.605Z"/>
+    </svg>
+  </div>
+
+  <nav class="sidebar-steps" id="sidebar-steps">
+    <!-- rendered by JS -->
+  </nav>
+</aside>
+
+<!-- ══════════════════════════════════════════════
+     MAIN
+══════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ───────────── STEP 0: CLIENTE ───────────── -->
+  <div class="step-page is-active" id="step-0">
+    <div class="intro-hero">
+      <h2>Bem-vindo ao Witly Data Portal</h2>
+      <p>Configure uma nova campanha preenchendo as tabelas necessárias. O fluxo garante consistência entre todas as tabelas e envia cada registro diretamente para o n8n.</p>
+      <div class="flow-pills">
+        <div class="flow-pill req-pill">① Cliente</div>
+        <div class="flow-pill req-pill">② Identificação</div>
+        <div class="flow-pill req-pill">③ campaign_definition</div>
+        <div class="flow-pill req-pill">④ idforms</div>
+        <div class="flow-pill req-pill">⑤ mql_definition</div>
+        <div class="flow-pill opt-pill">○ launch_goals</div>
+        <div class="flow-pill opt-pill">○ prism_definition</div>
+      </div>
+    </div>
+
+    <div class="client-card">
+      <div class="block-header" style="margin-bottom:18px">
+        <div class="block-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <div class="block-title">Selecionar Cliente</div>
+          <div class="block-subtitle">O cliente será associado a todas as tabelas desta campanha</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="f-label" for="client_name">
+          Cliente <span class="req-dot"></span>
+        </label>
+        <select class="f-select" id="client_name" style="height:48px;font-size:14px;font-weight:600">
+          <option value="">Selecionar cliente...</option>
+          <option value="Academia do Jejum">Academia do Jejum</option>
+          <option value="Aloud">Aloud</option>
+          <option value="Base55">Base55</option>
+          <option value="Damasio">Damasio</option>
+          <option value="Ferreto">Ferreto</option>
+          <option value="Inde">Inde</option>
+          <option value="Luz e Sombra">Luz e Sombra</option>
+          <option value="Nutrology">Nutrology</option>
+          <option value="Ser mais criativo">Ser mais criativo</option>
+          <option value="Venda todo santo dia">Venda todo santo dia</option>
+          <option value="creative punch">creative punch</option>
+          <option value="Enxoval Inteligente">Enxoval Inteligente</option>
+          <option value="Escola do Ultrassom">Escola do Ultrassom</option>
+          <option value="Gringo academy">Gringo academy</option>
+          <option value="Lu Rech">Lu Rech</option>
+          <option value="Meu planner financeiro">Meu planner financeiro</option>
+          <option value="Instituto Singular">Instituto Singular</option>
+          <option value="Vitascien">Vitascien</option>
+        </select>
+        <span class="f-err" id="err-client_name">Selecione um cliente.</span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <div></div>
+      <div class="form-actions-right">
+        <button class="btn btn-primary" onclick="goStep(1)">
+          Continuar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 1: IDENTIFICAÇÃO ───────────── -->
+  <div class="step-page" id="step-1">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span>Identificação</span></div>
+      <h1 class="step-title">Identificação da Campanha</h1>
+      <p class="step-desc">O <code>field_conversion</code> e o <code>field_type</code> são compartilhados entre todas as tabelas e definem quais campos são relevantes em cada formulário.</p>
+    </div>
+    <div class="shared-field-wrap">
+      <div class="label-tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Campo compartilhado — preencherá automaticamente todas as tabelas
+      </div>
+      <div class="grid g-2" style="margin-top:14px">
+        <div class="field sp-all">
+          <label class="f-label" for="shared_conversion">
+            field_conversion <span class="req-dot"></span>
+            <span class="tip" data-tip="Identificador único desta campanha. Padrão do time: tipo-produto-mês-ano. Este valor será enviado para TODAS as tabelas automaticamente.">i</span>
+          </label>
+          <input class="f-input" type="text" id="shared_conversion" placeholder="ex: lcto-ipp-jun26" maxlength="500" autocomplete="off" style="font-family:ui-monospace,monospace;font-size:15px;font-weight:600">
+          <span class="f-hint">Padrão: tipo-produto-mês-ano</span>
+          <span class="f-err" id="err-shared_conversion">Campo obrigatório.</span>
+        </div>
+        <div class="field">
+          <label class="f-label" for="shared_type">
+            field_type <span class="req-dot"></span>
+            <span class="tip" data-tip="Tipo de campanha. Determina quais campos são obrigatórios, opcionais ou ocultos em campaign_definition e influencia as outras tabelas.">i</span>
+          </label>
+          <select class="f-select" id="shared_type">
+            <option value="">Selecionar tipo...</option>
+            <option value="Lançamento">Lançamento</option>
+            <option value="Perpétuo">Perpétuo</option>
+            <option value="Captação Paga">Captação Paga</option>
+          </select>
+          <span class="f-err" id="err-shared_type">Campo obrigatório.</span>
+        </div>
+        <div class="field">
+          <label class="f-label" for="shared_business_unit">
+            business_unit
+            <span class="tip" data-tip="Unidade de negócio responsável. Compartilhada entre todas as tabelas.">i</span>
+          </label>
+          <select class="f-select" id="shared_business_unit">
+            <option value="">Selecionar (opcional)...</option>
+            <option value="comunicacao-digital">Comunicação Digital</option>
+            <option value="persuasao">Persuasão</option>
+            <option value="mentoria">Mentoria</option>
+            <option value="infoprodutos">Infoprodutos</option>
+            <option value="eventos">Eventos</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+      </div>
+      <p class="shared-desc">💡 Ao preencher <strong>date_start</strong> e <strong>date_end</strong> em <code>campaign_definition</code>, esses valores serão automaticamente sugeridos nas outras tabelas.</p>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(0)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-primary" onclick="saveIdentification()">
+          Continuar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 2: campaign_definition ───────────── -->
+  <div class="step-page" id="step-2">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span id="bc-conversion-2">—</span></div>
+      <h1 class="step-title">
+        wtl_campaign_definition
+        <span class="table-badge required">Obrigatória</span>
+      </h1>
+      <p class="step-desc">Configuração principal da campanha. Os campos exibidos se adaptam ao tipo <code id="label-type-2">—</code> selecionado.</p>
+    </div>
+
+    <!-- Block: Identificação (auto-preenchida) -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+        <div><div class="block-title">Identificação</div><div class="block-subtitle">Campos herdados da etapa anterior</div></div>
+      </div>
+      <div class="grid g-3">
+        <div class="field sp-2">
+          <label class="f-label">field_conversion <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+          <input class="f-input is-auto" type="text" id="cd_conversion" readonly>
+        </div>
+        <div class="field">
+          <label class="f-label">field_type <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+          <input class="f-input is-auto" type="text" id="cd_type" readonly>
+        </div>
+        <div class="field">
+          <label class="f-label">
+            Status
+            <span class="tip" data-tip="Define se a campanha está ativa no sistema. Pode ser alterado posteriormente.">i</span>
+          </label>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="cd_is_active" checked>
+            <div><div class="toggle-main">Campanha ativa</div><div class="toggle-sub">is_active = true</div></div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Prazos -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+        <div><div class="block-title">Prazos e Tempos</div><div class="block-subtitle">Janelas de tempo da campanha</div></div>
+      </div>
+      <div class="grid g-3">
+        <div class="field" id="grp-date_start">
+          <label class="f-label" for="cd_date_start">
+            date_start <span class="req-dot" id="req-date_start"></span>
+            <span class="tip" data-tip="Data e hora de início da campanha. Será sugerida automaticamente nas outras tabelas.">i</span>
+          </label>
+          <input class="f-input" type="datetime-local" id="cd_date_start">
+          <span class="f-err" id="err-cd_date_start">Campo obrigatório para este tipo.</span>
+        </div>
+        <div class="field" id="grp-date_end">
+          <label class="f-label" for="cd_date_end">
+            date_end <span class="req-dot" id="req-date_end" style="display:none"></span>
+            <span class="tip" data-tip="Data e hora de encerramento. Não se aplica a campanhas Perpétuas.">i</span>
+          </label>
+          <input class="f-input" type="datetime-local" id="cd_date_end">
+          <span class="f-err" id="err-cd_date_end">Campo obrigatório para este tipo.</span>
+        </div>
+        <div class="field" id="grp-run_hotleads">
+          <label class="f-label">
+            run_hotleads
+            <span class="tip" data-tip="Ativa o fluxo de hot leads — contatos qualificados que recebem tratamento diferenciado durante o funil.">i</span>
+          </label>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="cd_run_hotleads">
+            <div><div class="toggle-main">Ativar Hot Leads</div><div class="toggle-sub">run_hotleads = true</div></div>
+          </label>
+        </div>
+        <div class="field" id="grp-sta_time">
+          <label class="f-label" for="cd_sta_time">
+            sta_time <span style="font-size:11px;font-weight:500;color:var(--ink-3)">(dias)</span>
+            <span class="tip" data-tip="Short-Term Attribution: janela de atribuição curta em dias. Para Perpétuo, padrão é 7.">i</span>
+          </label>
+          <input class="f-input" type="number" id="cd_sta_time" placeholder="ex: 7" min="0" max="365">
+        </div>
+        <div class="field" id="grp-lta_time">
+          <label class="f-label" for="cd_lta_time">
+            lta_time <span style="font-size:11px;font-weight:500;color:var(--ink-3)">(dias)</span>
+            <span class="tip" data-tip="Long-Term Attribution: janela de atribuição longa em dias. Para Perpétuo, padrão é 30.">i</span>
+          </label>
+          <input class="f-input" type="number" id="cd_lta_time" placeholder="ex: 30" min="0" max="365">
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Metas -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="block-title">Metas Financeiras</div><div class="block-subtitle">Objetivos de receita, lucro e exposição</div></div>
+      </div>
+      <div class="grid g-4">
+        <div class="field" id="grp-meta_inscritos">
+          <label class="f-label" for="cd_meta_inscritos">
+            meta_inscritos <span class="req-dot" id="req-meta_inscritos" style="display:none"></span>
+            <span class="tip" data-tip="Meta de leads/inscritos que a campanha deve gerar.">i</span>
+          </label>
+          <input class="f-input" type="number" id="cd_meta_inscritos" placeholder="ex: 5000" min="0" step="1">
+          <span class="f-err" id="err-cd_meta_inscritos">Campo obrigatório para este tipo.</span>
+        </div>
+        <div class="field" id="grp-meta_receita">
+          <label class="f-label" for="cd_meta_receita">
+            meta_receita <span class="req-dot" id="req-meta_receita" style="display:none"></span>
+            <span class="tip" data-tip="Meta de faturamento bruto da campanha em reais.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="cd_meta_receita" placeholder="0,00" autocomplete="off" inputmode="decimal"></div>
+          <span class="f-err" id="err-cd_meta_receita">Campo obrigatório para este tipo.</span>
+        </div>
+        <div class="field" id="grp-meta_lucro">
+          <label class="f-label" for="cd_meta_lucro">
+            meta_lucro
+            <span class="tip" data-tip="Meta de lucro líquido esperado em reais.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="cd_meta_lucro" placeholder="0,00" autocomplete="off" inputmode="decimal"></div>
+        </div>
+        <div class="field" id="grp-meta_exposicao">
+          <label class="f-label" for="cd_meta_exposicao">
+            meta_exposicao <span class="req-dot" id="req-meta_exposicao" style="display:none"></span>
+            <span class="tip" data-tip="Meta de investimento em mídia paga / exposição. Para Captação Paga, é obrigatória.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="cd_meta_exposicao" placeholder="0,00" autocomplete="off" inputmode="decimal"></div>
+          <span class="f-err" id="err-cd_meta_exposicao">Campo obrigatório para este tipo.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block: Produtos -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+        <div><div class="block-title">Gestão de Produtos</div><div class="block-subtitle">Digite e pressione <strong>Enter</strong> para adicionar cada produto</div></div>
+      </div>
+      <div class="products-grid">
+        <div class="field" id="grp-field_products">
+          <label class="f-label">field_products <span class="tip" data-tip="Produtos principais do funil desta campanha (array de texto).">i</span></label>
+          <div class="tag-field" id="tw-field_products"><input class="tag-txt" id="ti-field_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+        </div>
+        <div class="field" id="grp-gen_products">
+          <label class="f-label">gen_products <span class="tip" data-tip="Produtos de geração (topo de funil), usados na fase de captação de leads.">i</span></label>
+          <div class="tag-field" id="tw-gen_products"><input class="tag-txt" id="ti-gen_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+        </div>
+        <div class="field" id="grp-sale_products">
+          <label class="f-label">sale_products <span class="req-dot" id="req-sale_products" style="display:none"></span> <span class="tip" data-tip="Produtos comercializados na venda principal da campanha.">i</span></label>
+          <div class="tag-field" id="tw-sale_products"><input class="tag-txt" id="ti-sale_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+          <span class="f-err" id="err-sale_products">Adicione ao menos um produto de venda.</span>
+        </div>
+        <div class="field" id="grp-bump_products">
+          <label class="f-label">bump_products <span class="tip" data-tip="Order bumps: produtos oferecidos durante o checkout para aumentar o ticket médio.">i</span></label>
+          <div class="tag-field" id="tw-bump_products"><input class="tag-txt" id="ti-bump_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+        </div>
+        <div class="field" id="grp-presale_products">
+          <label class="f-label">presale_products <span class="tip" data-tip="Produtos vendidos na pré-venda / early bird antes da abertura oficial do carrinho.">i</span></label>
+          <div class="tag-field" id="tw-presale_products"><input class="tag-txt" id="ti-presale_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+        </div>
+        <div class="field" id="grp-upsell_products">
+          <label class="f-label">upsell_products <span class="tip" data-tip="Produtos oferecidos no pós-venda como upsell.">i</span></label>
+          <div class="tag-field" id="tw-upsell_products"><input class="tag-txt" id="ti-upsell_products" placeholder="Adicionar produto…" autocomplete="off"></div>
+          <span class="tag-hint"><span class="kbd">Enter</span> ou <span class="kbd">,</span> para confirmar</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(1)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-primary" id="btn-submit-cd" onclick="submitCampaignDefinition()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 3: idforms ───────────── -->
+  <div class="step-page" id="step-3">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span id="bc-conversion-3">—</span></div>
+      <h1 class="step-title">wtl_idforms <span class="table-badge required">Obrigatória</span></h1>
+      <p class="step-desc">Mapeie os formulários de captura desta campanha. Adicione um ou mais formulários com o botão abaixo.</p>
+    </div>
+    <!-- Shared auto field -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div><div class="block-title">Identificação da Campanha</div><div class="block-subtitle">Auto-preenchido — compartilhado com todas as tabelas</div></div>
+      </div>
+      <div class="field">
+        <label class="f-label">field_conversion <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+        <input class="f-input is-auto" type="text" id="idf_conversion" readonly>
+      </div>
+    </div>
+    <!-- Repeater -->
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+        <div><div class="block-title">Formulários</div><div class="block-subtitle">Adicione um registro por formulário de captura</div></div>
+      </div>
+      <div class="repeater-container" id="idf-repeater"></div>
+      <button class="repeater-add-btn" onclick="idfAddRow()" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Adicionar formulário
+      </button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(2)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-primary" id="btn-submit-idf" onclick="submitIdforms()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 4: mql_definition ───────────── -->
+  <div class="step-page" id="step-4">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span id="bc-conversion-4">—</span></div>
+      <h1 class="step-title">wtl_mql_definition <span class="table-badge required">Obrigatória</span></h1>
+      <p class="step-desc">Defina os critérios de qualificação de MQL. Cada linha é um par campo → valor que qualifica um lead.</p>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div>
+        <div><div class="block-title">Identificação</div><div class="block-subtitle">Auto-preenchido</div></div>
+      </div>
+      <div class="field">
+        <label class="f-label">field_conversion <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+        <input class="f-input is-auto" type="text" id="mql_conversion" readonly>
+      </div>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <div><div class="block-title">Critérios de Qualificação</div><div class="block-subtitle">Pares mql_field → mql_value que definem um MQL</div></div>
+      </div>
+      <div class="repeater-container" id="mql-repeater"></div>
+      <button class="repeater-add-btn" onclick="mqlAddRow()" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Adicionar critério
+      </button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(3)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-primary" id="btn-submit-mql" onclick="submitMqlDefinition()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 5: launch_goals (OPCIONAL) ───────────── -->
+  <div class="step-page" id="step-5">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span id="bc-conversion-5">—</span></div>
+      <h1 class="step-title">wtl_launch_goals <span class="table-badge optional">Opcional</span></h1>
+      <p class="step-desc">Metas financeiras e de performance do lançamento por fonte de tráfego.</p>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <div><div class="block-title">Referência e Tráfego</div><div class="block-subtitle">Identificação e UTM desta linha de metas</div></div>
+      </div>
+      <div class="grid g-3">
+        <div class="field">
+          <label class="f-label">field_conversion <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+          <input class="f-input is-auto" type="text" id="lg_conversion" readonly>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_data">
+            data
+            <span class="tip" data-tip="Data de referência desta linha de metas (ex: data de início do lançamento ou data específica de evento).">i</span>
+          </label>
+          <input class="f-input" type="datetime-local" id="lg_data">
+        </div>
+        <div class="field"></div>
+        <div class="field">
+          <label class="f-label" for="lg_utm_source">
+            utm_source
+            <span class="tip" data-tip="Fonte de tráfego (ex: google, facebook, instagram, email). Deixe vazio para metas gerais.">i</span>
+          </label>
+          <input class="f-input" type="text" id="lg_utm_source" placeholder="ex: facebook">
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_utm_medium">
+            utm_medium
+            <span class="tip" data-tip="Meio de tráfego (ex: cpc, email, social, organic).">i</span>
+          </label>
+          <input class="f-input" type="text" id="lg_utm_medium" placeholder="ex: cpc">
+        </div>
+      </div>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div><div class="block-title">Metas de Leads e Qualificação</div><div class="block-subtitle">Volumes e taxas esperadas</div></div>
+      </div>
+      <div class="grid g-4">
+        <div class="field">
+          <label class="f-label" for="lg_meta_leads">
+            meta_leads
+            <span class="tip" data-tip="Meta total de leads a captar nesta campanha/fonte.">i</span>
+          </label>
+          <input class="f-input" type="number" id="lg_meta_leads" placeholder="ex: 5000" min="0" step="1">
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_vendas">
+            meta_vendas
+            <span class="tip" data-tip="Meta de número total de vendas fechadas.">i</span>
+          </label>
+          <input class="f-input" type="number" id="lg_meta_vendas" placeholder="ex: 150" min="0" step="1">
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_taxa_resp">
+            meta_taxa_resp <span style="font-size:10px;color:var(--ink-3)">(%)</span>
+            <span class="tip" data-tip="Taxa de resposta esperada: % de leads que interagem com o conteúdo.">i</span>
+          </label>
+          <div class="pct-wrap"><input class="f-input" type="number" id="lg_meta_taxa_resp" placeholder="ex: 35" min="0" max="100" step="0.01"><span class="pct-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_taxa_qual">
+            meta_taxa_qual <span style="font-size:10px;color:var(--ink-3)">(%)</span>
+            <span class="tip" data-tip="Taxa de qualificação: % de leads que atingem o critério de MQL.">i</span>
+          </label>
+          <div class="pct-wrap"><input class="f-input" type="number" id="lg_meta_taxa_qual" placeholder="ex: 20" min="0" max="100" step="0.01"><span class="pct-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_conversao">
+            meta_conversao <span style="font-size:10px;color:var(--ink-3)">(%)</span>
+            <span class="tip" data-tip="Taxa de conversão de MQL para venda (%).">i</span>
+          </label>
+          <div class="pct-wrap"><input class="f-input" type="number" id="lg_meta_conversao" placeholder="ex: 5" min="0" max="100" step="0.01"><span class="pct-suffix">%</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="block-title">Metas Financeiras e de Custo</div><div class="block-subtitle">Investimento, CPL, CPMQL e receita</div></div>
+      </div>
+      <div class="grid g-4">
+        <div class="field">
+          <label class="f-label" for="lg_meta_valor_invest">
+            meta_valor_invest
+            <span class="tip" data-tip="Valor total de investimento em mídia paga para esta fonte/campanha.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_valor_invest" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_receita">
+            meta_receita
+            <span class="tip" data-tip="Meta de faturamento bruto total desta campanha.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_receita" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_cpl">
+            meta_cpl
+            <span class="tip" data-tip="Custo por Lead meta — ideal para otimização de mídia.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_cpl" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_cpl_aceitavel">
+            meta_cpl_aceitavel
+            <span class="tip" data-tip="CPL máximo aceitável — acima disso a campanha está ineficiente.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_cpl_aceitavel" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_cpmql">
+            meta_cpmql
+            <span class="tip" data-tip="Custo por MQL meta.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_cpmql" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <label class="f-label" for="lg_meta_cpmql_aceitavel">
+            meta_cpmql_aceitavel
+            <span class="tip" data-tip="CPMQL máximo aceitável — acima disso a qualificação está cara.">i</span>
+          </label>
+          <div class="currency-wrap"><span class="currency-prefix">R$</span><input class="f-input currency-input" type="text" id="lg_meta_cpmql_aceitavel" placeholder="0,00" inputmode="decimal"></div>
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(4)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-skip" onclick="skipStep(5, 6)">Pular tabela →</button>
+        <button class="btn btn-primary" id="btn-submit-lg" onclick="submitLaunchGoals()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 6: prism_definition (OPCIONAL) ───────────── -->
+  <div class="step-page" id="step-6">
+    <div class="step-header">
+      <div class="step-breadcrumb"><span>Portal</span><span class="step-breadcrumb-sep">›</span><span id="bc-conversion-6">—</span></div>
+      <h1 class="step-title">wtl_prism_definition <span class="table-badge optional">Opcional</span></h1>
+      <p class="step-desc">Definição dos elementos do prisma de posicionamento. Cada linha é um elemento com nome, valor, classe e audiência.</p>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 19 22 19"/></svg></div>
+        <div><div class="block-title">Identificação</div><div class="block-subtitle">Auto-preenchido</div></div>
+      </div>
+      <div class="field">
+        <label class="f-label">field_conversion <span class="auto-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>auto</span></label>
+        <input class="f-input is-auto" type="text" id="pd_conversion" readonly>
+      </div>
+    </div>
+    <div class="form-block">
+      <div class="block-header">
+        <div class="block-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+        <div><div class="block-title">Elementos do Prisma</div><div class="block-subtitle">Adicione um elemento por linha (avatar, dor, desejo, mecanismo...)</div></div>
+      </div>
+      <div class="repeater-container" id="pd-repeater"></div>
+      <button class="repeater-add-btn" onclick="pdAddRow()" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Adicionar elemento
+      </button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-back" onclick="goStep(5)">← Voltar</button>
+      <div class="form-actions-right">
+        <button class="btn btn-skip" onclick="skipStep(6, 7)">Pular tabela →</button>
+        <button class="btn btn-primary" id="btn-submit-pd" onclick="submitPrismDefinition()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── STEP 7: CONCLUSÃO ───────────── -->
+  <div class="step-page" id="step-7">
+    <div class="step-header">
+      <h1 class="step-title" style="color:var(--ok)">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Campanha criada com sucesso!
+      </h1>
+      <p class="step-desc">Resumo do que foi enviado ao n8n para a campanha <strong id="summary-conversion">—</strong>.</p>
+    </div>
+    <div id="summary-list"></div>
+    <div class="form-actions" style="margin-top:24px">
+      <div></div>
+      <div class="form-actions-right">
+        <button class="btn btn-ghost" onclick="startOver()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.68"/></svg>
+          Nova campanha
+        </button>
+      </div>
+    </div>
+  </div>
+
+</main>
+<div id="toast-host" class="toast-host"></div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ═══ WEBHOOK CONFIG ═══════════════════════════════════════════ */
+const WEBHOOK_CONFIG = {
+  wtl_campaign_definition: 'https://webhooks-dev-n8n.witly.tech/webhook/82308a5d-4576-4ab1-be76-20639534b178',
+  wtl_idforms:             'https://webhooks-dev-n8n.witly.tech/webhook/ba65de51-b048-40a2-bfbd-c0b27cb90ba8',          
+  wtl_mql_definition:      'https://webhooks-dev-n8n.witly.tech/webhook/51a23224-46ed-4cb6-bea4-2adad0d8e62c',   
+  wtl_launch_goals:        'https://seu-n8n.com/webhook/launch-goals',     // TODO
+  wtl_prism_definition:    'https://seu-n8n.com/webhook/prism-definition', // TODO
+};
+
+/* ═══ WIZARD STEPS CONFIG ══════════════════════════════════════ */
+const STEPS = [
+  { id:0, label:'Cliente',                  icon:'user',   section:'setup' },
+  { id:1, label:'Identificação',            icon:'link',   section:'setup' },
+  { id:2, label:'campaign_definition',      icon:'table',  section:'required', badge:'req' },
+  { id:3, label:'idforms',                  icon:'form',   section:'required', badge:'req' },
+  { id:4, label:'mql_definition',           icon:'filter', section:'required', badge:'req' },
+  { id:5, label:'launch_goals',             icon:'target', section:'optional', badge:'opt' },
+  { id:6, label:'prism_definition',         icon:'prism',  section:'optional', badge:'opt' },
+  { id:7, label:'Conclusão',               icon:'check',  section:'done' },
+];
+
+/* ═══ CAMPAIGN FIELD RULES ══════════════════════════════════════
+   visible: show and allow edit
+   required: must be filled
+   hidden: remove from view (value = null in payload)
+   default: pre-fill value
+══════════════════════════════════════════════════════════════ */
+const RULES = {
+  'Lançamento': {
+    date_start:      { visible:true,  required:true },
+    date_end:        { visible:true,  required:true },
+    run_hotleads:    { visible:true,  required:false },
+    sta_time:        { visible:true,  required:false },
+    lta_time:        { visible:true,  required:false },
+    meta_inscritos:  { visible:true,  required:true },
+    meta_receita:    { visible:true,  required:true },
+    meta_lucro:      { visible:true,  required:false },
+    meta_exposicao:  { visible:true,  required:false },
+    field_products:  { visible:true,  required:false },
+    gen_products:    { visible:true,  required:false },
+    sale_products:   { visible:true,  required:true },
+    bump_products:   { visible:true,  required:false },
+    presale_products:{ visible:true,  required:false },
+    upsell_products: { visible:true,  required:false },
+  },
+  'Perpétuo': {
+    date_start:      { visible:true,  required:true },
+    date_end:        { visible:false, required:false },
+    run_hotleads:    { visible:true,  required:false },
+    sta_time:        { visible:true,  required:false, default:7 },
+    lta_time:        { visible:true,  required:false, default:30 },
+    meta_inscritos:  { visible:false, required:false },
+    meta_receita:    { visible:true,  required:false },
+    meta_lucro:      { visible:true,  required:false },
+    meta_exposicao:  { visible:true,  required:false },
+    field_products:  { visible:true,  required:false },
+    gen_products:    { visible:false, required:false },
+    sale_products:   { visible:true,  required:true },
+    bump_products:   { visible:true,  required:false },
+    presale_products:{ visible:false, required:false },
+    upsell_products: { visible:true,  required:false },
+  },
+  'Captação Paga': {
+    date_start:      { visible:true,  required:true },
+    date_end:        { visible:true,  required:true },
+    run_hotleads:    { visible:true,  required:false },
+    sta_time:        { visible:false, required:false },
+    lta_time:        { visible:false, required:false },
+    meta_inscritos:  { visible:true,  required:true },
+    meta_receita:    { visible:true,  required:false },
+    meta_lucro:      { visible:false, required:false },
+    meta_exposicao:  { visible:true,  required:true },
+    field_products:  { visible:true,  required:false },
+    gen_products:    { visible:false, required:false },
+    sale_products:   { visible:false, required:false },
+    bump_products:   { visible:false, required:false },
+    presale_products:{ visible:false, required:false },
+    upsell_products: { visible:false, required:false },
+  },
+};
+
+/* ═══ APPLICATION STATE ══════════════════════════════════════ */
+const State = {
+  currentStep: 0,
+  steps: { 0:'pending',1:'pending',2:'pending',3:'pending',4:'pending',5:'pending',6:'pending',7:'pending' },
+  client: { name:'', id:'', segment:'' },
+  shared: { conversion:'', type:'', business_unit:'' },
+  shared_dates: { date_start:null, date_end:null },
+  sent: {},
+};
+
+/* ═══ TAG INPUT ══════════════════════════════════════════════ */
+class TagInput {
+  constructor(wrapperId) {
+    this.w = document.getElementById(wrapperId);
+    if(!this.w) return;
+    this.inp = this.w.querySelector('.tag-txt');
+    this.tags = [];
+    this.inp.addEventListener('keydown', e => {
+      if(e.key==='Enter'||e.key===','){e.preventDefault();this._add(this.inp.value);}
+      else if(e.key==='Backspace'&&this.inp.value==='') this._pop();
+    });
+    this.inp.addEventListener('paste', e => {
+      e.preventDefault();
+      const t=(e.clipboardData||window.clipboardData).getData('text');
+      t.split(/[,\n]+/).forEach(v=>this._add(v));
+    });
+    this.w.addEventListener('click',()=>this.inp.focus());
+  }
+  _esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  _add(raw){
+    const v=raw.trim().replace(/,/g,'');
+    if(!v||this.tags.includes(v)){this.inp.value='';return;}
+    this.tags.push(v);
+    const chip=document.createElement('span');
+    chip.className='tag-chip';
+    chip.innerHTML=`<span class="tag-chip-text" title="${this._esc(v)}">${this._esc(v)}</span><span class="tag-rm">×</span>`;
+    chip.querySelector('.tag-rm').addEventListener('click',ev=>{ev.stopPropagation();this.tags=this.tags.filter(t=>t!==v);chip.remove();});
+    this.w.insertBefore(chip,this.inp);
+    this.inp.value='';
+  }
+  _pop(){if(!this.tags.length)return;this.tags.pop();const c=this.w.querySelectorAll('.tag-chip');if(c.length)c[c.length-1].remove();}
+  get(){return[...this.tags];}
+  reset(){this.tags=[];this.w.querySelectorAll('.tag-chip').forEach(c=>c.remove());this.inp.value='';}
+}
+
+/* ═══ TAG INPUT INSTANCES ══════════════════════════════════════ */
+const TI = {};
+function initTagInputs(){
+  ['field_products','gen_products','sale_products','bump_products','presale_products','upsell_products']
+    .forEach(k=>{TI[k]=new TagInput('tw-'+k);});
+}
+
+/* ═══ CURRENCY ══════════════════════════════════════════════ */
+function setupCurrency(){
+  document.querySelectorAll('.currency-input').forEach(inp=>{
+    inp.addEventListener('input',()=>{let v=inp.value.replace(/[^\d,]/g,'');const p=v.split(',');if(p.length>2)v=p[0]+','+p.slice(1).join('');inp.value=v;});
+    inp.addEventListener('blur',()=>{const r=inp.value.replace(/\./g,'').replace(',','.');const n=parseFloat(r);if(!isNaN(n)&&inp.value!=='')inp.value=n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});});
+    inp.addEventListener('focus',()=>{const r=inp.value.replace(/\./g,'').replace(',','.');const n=parseFloat(r);if(!isNaN(n))inp.value=n.toString().replace('.',',');});
+  });
+}
+function parseCurrency(id){const v=document.getElementById(id)?.value.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isNaN(n)?null:n;}
+function parseIntOrNull(id){const v=document.getElementById(id)?.value;const n=parseInt(v,10);return isNaN(n)?null:n;}
+function parseDateTime(id){const v=document.getElementById(id)?.value;if(!v)return null;const d=new Date(v);return isNaN(d.getTime())?null:d.toISOString();}
+function g(id){return document.getElementById(id);}
+
+/* ═══ TOAST ══════════════════════════════════════════════════ */
+function toast(type,title,msg,ms=5000){
+  const icons={
+    success:`<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    error:`<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    warn:`<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  };
+  const t=document.createElement('div');
+  t.className=`toast toast-${type}`;
+  t.innerHTML=`${icons[type]}<div class="toast-content"><div class="toast-title">${title}</div>${msg?`<div class="toast-msg">${msg}</div>`:''}</div>`;
+  document.getElementById('toast-host').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320);},ms);
+}
+
+/* ═══ SIDEBAR RENDER ══════════════════════════════════════════ */
+function renderSidebar(){
+  const nav=document.getElementById('sidebar-steps');
+  let html='';
+  let lastSection='';
+  STEPS.forEach(s=>{
+    if(s.section!==lastSection){
+      if(lastSection) html+=`<div class="step-sep"></div>`;
+      const labels={setup:'Configuração',required:'Obrigatórias',optional:'Opcionais',done:'Finalização'};
+      html+=`<div class="step-section-label">${labels[s.section]||''}</div>`;
+      lastSection=s.section;
+    }
+    const status=State.steps[s.id];
+    let dotClass=status;
+    let dotContent=s.id+1;
+    if(status==='done') dotContent=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    if(status==='skipped') dotContent=`—`;
+    let badgeHtml='';
+    if(s.badge&&status==='pending') badgeHtml=`<span class="step-badge ${s.badge}">${s.badge==='req'?'Req':'Opt'}</span>`;
+    if(status==='done') badgeHtml=`<span class="step-badge done-badge">✓</span>`;
+    if(status==='skipped') badgeHtml=`<span class="step-badge skip-badge">pulado</span>`;
+    html+=`<div class="step-item${status==='current'?' is-current':''}${status==='pending'&&s.id>State.currentStep?' is-disabled':''}" onclick="sidebarNav(${s.id})">
+      <div class="step-dot ${dotClass}">${dotContent}</div>
+      <div class="step-label"><div class="step-name">${s.label}</div></div>
+      ${badgeHtml}
+    </div>`;
+  });
+  nav.innerHTML=html;
+}
+
+function sidebarNav(id){
+  if(State.steps[id]==='done'||State.steps[id]==='skipped'||id===State.currentStep) goStep(id,true);
+}
+
+/* ═══ STEP NAVIGATION ═════════════════════════════════════════ */
+function goStep(to, force=false){
+  // Scroll top
+  window.scrollTo({top:0,behavior:'smooth'});
+  // Hide current
+  document.querySelectorAll('.step-page').forEach(p=>p.classList.remove('is-active'));
+  // Update state
+  if(State.steps[State.currentStep]==='current') State.steps[State.currentStep]='pending';
+  State.currentStep=to;
+  State.steps[to]=State.steps[to]==='done'||State.steps[to]==='skipped'?State.steps[to]:'current';
+  // Show target
+  document.getElementById('step-'+to)?.classList.add('is-active');
+  // Populate breadcrumbs
+  ['2','3','4','5','6'].forEach(n=>{const el=g('bc-conversion-'+n);if(el)el.textContent=State.shared.conversion||'—';});
+  // Sync auto-fill fields
+  syncAutoFields();
+  renderSidebar();
+}
+
+/* ═══ BUSINESS RULES ENGINE ══════════════════════════════════ */
+function applyRules(type){
+  const rules=RULES[type];
+  if(!rules) return;
+  Object.entries(rules).forEach(([field,rule])=>{
+    const grp=g('grp-'+field);
+    const reqDot=g('req-'+field);
+    if(grp){
+      if(rule.visible===false){
+        grp.classList.add('is-hidden');
+        grp.classList.remove('is-visible');
+      } else {
+        grp.classList.remove('is-hidden');
+        grp.classList.add('is-visible');
+      }
+    }
+    if(reqDot) reqDot.style.display=rule.required?'inline-block':'none';
+    // apply defaults
+    if(rule.default!==undefined){
+      const inp=g('cd_'+field);
+      if(inp&&!inp.value) inp.value=rule.default;
+    }
+  });
+  // update label
+  const lbl=g('label-type-2');
+  if(lbl) lbl.textContent=type;
+}
+
+/* ═══ AUTO POPULATE ══════════════════════════════════════════ */
+function syncAutoFields(){
+  const c=State.shared.conversion;
+  const ds=State.shared_dates.date_start;
+  const de=State.shared_dates.date_end;
+  const setVal=(id,val)=>{const el=g(id);if(el&&val!==undefined&&val!==null){el.value=val;}};
+  // campaign_definition auto-fills
+  setVal('cd_conversion',c);setVal('cd_type',State.shared.type);
+  // idforms
+  setVal('idf_conversion',c);setVal('idf_date_start',ds||'');setVal('idf_date_end',de||'');
+  // mql_definition
+  setVal('mql_conversion',c);setVal('mql_date_start',ds||'');setVal('mql_date_end',de||'');
+  // launch_goals
+  setVal('lg_conversion',c);setVal('lg_date_start',ds||'');setVal('lg_date_end',de||'');
+  // prism_definition
+  setVal('pd_conversion',c);setVal('pd_date_start',ds||'');
+}
+
+/* ═══ STEP 0: CLIENT ══════════════════════════════════════════ */
+function goStep(to, force=false){
+  window.scrollTo({top:0,behavior:'smooth'});
+  document.querySelectorAll('.step-page').forEach(p=>p.classList.remove('is-active'));
+  if(State.steps[State.currentStep]==='current') State.steps[State.currentStep]='pending';
+  State.currentStep=to;
+  if(State.steps[to]!=='done'&&State.steps[to]!=='skipped') State.steps[to]='current';
+  document.getElementById('step-'+to)?.classList.add('is-active');
+  ['2','3','4','5','6'].forEach(n=>{const el=g('bc-conversion-'+n);if(el)el.textContent=State.shared.conversion||'—';});
+  syncAutoFields();
+  renderSidebar();
+}
+
+/* ═══ STEP 1: IDENTIFICAÇÃO ══════════════════════════════════ */
+function saveIdentification(){
+  const conv=g('shared_conversion')?.value.trim();
+  const type=g('shared_type')?.value;
+  let ok=true;
+  if(!conv){g('err-shared_conversion')?.classList.add('show');g('shared_conversion')?.classList.add('has-error');ok=false;}
+  else{g('err-shared_conversion')?.classList.remove('show');g('shared_conversion')?.classList.remove('has-error');}
+  if(!type){g('err-shared_type')?.classList.add('show');g('shared_type')?.classList.add('has-error');ok=false;}
+  else{g('err-shared_type')?.classList.remove('show');g('shared_type')?.classList.remove('has-error');}
+  if(!ok) return;
+  State.shared.conversion=conv;
+  State.shared.type=type;
+  State.shared.business_unit=g('shared_business_unit')?.value||'';
+  State.shared_dates={date_start:null,date_end:null};
+  State.steps[1]='done';
+  applyRules(type);
+  goStep(2);
+}
+
+/* ═══ STEP 2: CAMPAIGN DEFINITION ════════════════════════════ */
+function validateCampaignDef(){
+  const type=State.shared.type;
+  const rules=RULES[type]||{};
+  let ok=true;
+  // Required fields validation
+  const reqFields=[
+    {id:'cd_date_start',  ruleKey:'date_start',    errId:'err-cd_date_start'},
+    {id:'cd_date_end',    ruleKey:'date_end',       errId:'err-cd_date_end'},
+    {id:'cd_meta_inscritos', ruleKey:'meta_inscritos', errId:'err-cd_meta_inscritos'},
+    {id:'cd_meta_receita',   ruleKey:'meta_receita',   errId:'err-cd_meta_receita'},
+    {id:'cd_meta_exposicao', ruleKey:'meta_exposicao', errId:'err-cd_meta_exposicao'},
+  ];
+  reqFields.forEach(({id,ruleKey,errId})=>{
+    if(rules[ruleKey]?.required){
+      const v=g(id)?.value;
+      if(!v){g(id)?.classList.add('has-error');g(errId)?.classList.add('show');ok=false;}
+      else{g(id)?.classList.remove('has-error');g(errId)?.classList.remove('show');}
+    }
+  });
+  // sale_products required for Lançamento and Perpétuo
+  if(rules['sale_products']?.required&&TI.sale_products?.get().length===0){
+    g('err-sale_products')?.classList.add('show');ok=false;
+  } else {
+    g('err-sale_products')?.classList.remove('show');
+  }
+  return ok;
+}
+
+async function submitCampaignDefinition(){
+  if(!validateCampaignDef()){
+    toast('error','Campos obrigatórios','Preencha os campos destacados para o tipo '+State.shared.type+'.');
+    return;
+  }
+  const type=State.shared.type;
+  const rules=RULES[type]||{};
+  const visible=(k)=>rules[k]?.visible!==false;
+
+  // Capture shared dates for auto-fill in subsequent tables
+  State.shared_dates.date_start = g('cd_date_start')?.value || null;
+  State.shared_dates.date_end   = visible('date_end') ? (g('cd_date_end')?.value || null) : null;
+
+  const payload = {
+    cliente: { nome: State.client.name, id: State.client.id, segmento: State.client.segment },
+    field_conversion: State.shared.conversion,
+    field_type:       State.shared.type,
+    business_unit:    State.shared.business_unit || null,
+    is_active:        g('cd_is_active')?.checked ?? true,
+    date_start:       State.shared_dates.date_start ? new Date(State.shared_dates.date_start).toISOString() : null,
+    date_end:         State.shared_dates.date_end   ? new Date(State.shared_dates.date_end).toISOString()   : null,
+    run_hotleads:     g('cd_run_hotleads')?.checked ?? false,
+    sta_time:         visible('sta_time')        ? parseIntOrNull('cd_sta_time')   : null,
+    lta_time:         visible('lta_time')        ? parseIntOrNull('cd_lta_time')   : null,
+    meta_inscritos:   visible('meta_inscritos')  ? parseIntOrNull('cd_meta_inscritos') : null,
+    meta_receita:     visible('meta_receita')    ? parseCurrency('cd_meta_receita') : null,
+    meta_lucro:       visible('meta_lucro')      ? parseCurrency('cd_meta_lucro')   : null,
+    meta_exposicao:   visible('meta_exposicao')  ? parseCurrency('cd_meta_exposicao') : null,
+    field_products:   visible('field_products')  ? TI.field_products?.get()  : [],
+    gen_products:     visible('gen_products')    ? TI.gen_products?.get()    : [],
+    sale_products:    visible('sale_products')   ? TI.sale_products?.get()   : [],
+    bump_products:    visible('bump_products')   ? TI.bump_products?.get()   : [],
+    presale_products: visible('presale_products')? TI.presale_products?.get(): [],
+    upsell_products:  visible('upsell_products') ? TI.upsell_products?.get() : [],
+  };
+
+  console.info('[Witly] → campaign_definition payload:', JSON.stringify(payload,null,2));
+  await sendWebhook('wtl_campaign_definition','btn-submit-cd',payload,2,3,'campaign_definition');
+}
+
+/* ═══ REPEATER HELPERS ══════════════════════════════════════ */
+let idfCounter=0, mqlCounter=0, pdCounter=0;
+
+function idfAddRow(){
+  idfCounter++;
+  const c=document.getElementById('idf-repeater');
+  const n=idfCounter;
+  const d=document.createElement('div');
+  d.className='repeater-item'; d.dataset.idx=n;
+  d.innerHTML=`
+    <div class="repeater-item-hd">
+      <span class="repeater-item-label">Formulário #${n}</span>
+      <button class="repeater-rm" onclick="rmRow('idf-repeater',${n})">✕ Remover</button>
+    </div>
+    <div class="grid g-3">
+      <div class="field">
+        <label class="f-label">idform <span class="tip" data-tip="ID do formulário na plataforma de captura (ActiveCampaign, RD Station, etc.).">i</span></label>
+        <input class="f-input" type="text" data-field="idform" placeholder="ex: form-001" maxlength="200">
+      </div>
+      <div class="field">
+        <label class="f-label">action <span class="tip" data-tip="Tipo de ação associada ao formulário (ex: submit, click, view).">i</span></label>
+        <input class="f-input" type="text" data-field="action" placeholder="ex: submit" maxlength="200">
+      </div>
+      <div class="field">
+        <label class="f-label">field_action <span class="tip" data-tip="Campo de ação específico mapeado neste formulário.">i</span></label>
+        <input class="f-input" type="text" data-field="field_action" placeholder="ex: newsletter_signup" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">url_page_host <span class="tip" data-tip="Domínio da página onde o formulário está (ex: witly.com.br).">i</span></label>
+        <input class="f-input" type="text" data-field="url_page_host" placeholder="ex: witly.com.br" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">url_page_path <span class="tip" data-tip="Caminho da URL da página com o formulário (ex: /inscricao).">i</span></label>
+        <input class="f-input" type="text" data-field="url_page_path" placeholder="ex: /inscricao" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">field_conversion_type <span class="tip" data-tip="Tipo de conversão deste formulário (ex: lead, inscricao, compra).">i</span></label>
+        <input class="f-input" type="text" data-field="field_conversion_type" placeholder="ex: lead" maxlength="500">
+      </div>
+    </div>`;
+  c.appendChild(d);
+}
+
+function mqlAddRow(){
+  mqlCounter++;
+  const c=document.getElementById('mql-repeater');
+  const n=mqlCounter;
+  const d=document.createElement('div');
+  d.className='repeater-item'; d.dataset.idx=n;
+  d.innerHTML=`
+    <div class="repeater-item-hd">
+      <span class="repeater-item-label">Critério #${n} <span style="font-size:10px;opacity:.6">(id = ${n})</span></span>
+      <button class="repeater-rm" onclick="rmRow('mql-repeater',${n})">✕ Remover</button>
+    </div>
+    <div class="grid g-2">
+      <div class="field">
+        <label class="f-label">mql_field <span class="req-dot"></span> <span class="tip" data-tip="Nome do campo que define o critério de qualificação (ex: cargo, empresa_tamanho, interesse).">i</span></label>
+        <input class="f-input" type="text" data-field="mql_field" placeholder="ex: cargo" maxlength="128">
+      </div>
+      <div class="field">
+        <label class="f-label">mql_value <span class="req-dot"></span> <span class="tip" data-tip="Valor do campo que qualifica o lead como MQL (ex: Diretor, 50+, marketing).">i</span></label>
+        <input class="f-input" type="text" data-field="mql_value" placeholder="ex: Diretor" maxlength="500">
+      </div>
+    </div>`;
+  c.appendChild(d);
+}
+
+function pdAddRow(){
+  pdCounter++;
+  const c=document.getElementById('pd-repeater');
+  const n=pdCounter;
+  const d=document.createElement('div');
+  d.className='repeater-item'; d.dataset.idx=n;
+  d.innerHTML=`
+    <div class="repeater-item-hd">
+      <span class="repeater-item-label">Elemento #${n} <span style="font-size:10px;opacity:.6">(id = ${n}, priority = ${n})</span></span>
+      <button class="repeater-rm" onclick="rmRow('pd-repeater',${n})">✕ Remover</button>
+    </div>
+    <div class="grid g-3">
+      <div class="field">
+        <label class="f-label">field_name <span class="req-dot"></span> <span class="tip" data-tip="Nome do elemento do prisma (ex: avatar, dor_principal, grande_desejo, mecanismo_unico).">i</span></label>
+        <input class="f-input" type="text" data-field="field_name" placeholder="ex: avatar" maxlength="128">
+      </div>
+      <div class="field sp-2">
+        <label class="f-label">field_value <span class="req-dot"></span> <span class="tip" data-tip="Descrição ou valor deste elemento do prisma.">i</span></label>
+        <input class="f-input" type="text" data-field="field_value" placeholder="ex: Empreendedor digital 30-45 anos" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">field_class <span class="tip" data-tip="Classificação do elemento (ex: primario, secundario, complementar).">i</span></label>
+        <input class="f-input" type="text" data-field="field_class" placeholder="ex: primario" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">field_audience <span class="tip" data-tip="Audiência alvo deste elemento do prisma.">i</span></label>
+        <input class="f-input" type="text" data-field="field_audience" placeholder="ex: publico-frio" maxlength="500">
+      </div>
+      <div class="field">
+        <label class="f-label">field_priority <span class="tip" data-tip="Prioridade deste elemento (1 = mais importante). Auto-gerado como ${n}.">i</span></label>
+        <input class="f-input" type="number" data-field="field_priority" value="${n}" min="1">
+      </div>
+    </div>`;
+  c.appendChild(d);
+}
+
+function rmRow(containerId, idx){
+  const c=document.getElementById(containerId);
+  if(c.querySelectorAll('.repeater-item').length<=1){toast('warn','Mínimo 1 item','Mantenha ao menos um registro.');return;}
+  c.querySelector(`.repeater-item[data-idx="${idx}"]`)?.remove();
+}
+
+function getRepeaterRows(containerId){
+  return Array.from(document.getElementById(containerId)?.querySelectorAll('.repeater-item')||[]).map((item,i)=>{
+    const row={};
+    item.querySelectorAll('[data-field]').forEach(el=>{
+      const v=el.value.trim();
+      row[el.dataset.field]=v||null;
+    });
+    row._seq=i+1;
+    return row;
+  });
+}
+
+/* ═══ SUBMIT: idforms ════════════════════════════════════════ */
+async function submitIdforms(){
+  const rows=getRepeaterRows('idf-repeater');
+  const payload={
+    cliente:{nome:State.client.name,id:State.client.id},
+    field_conversion:State.shared.conversion,
+    field_type:State.shared.type,
+    registros:rows.map(r=>({...r,field_conversion:State.shared.conversion})),
+  };
+  console.info('[Witly] → wtl_idforms payload:',JSON.stringify(payload,null,2));
+  await sendWebhook('wtl_idforms','btn-submit-idf',payload,3,4,'idforms');
+}
+
+/* ═══ SUBMIT: mql_definition ═════════════════════════════════ */
+async function submitMqlDefinition(){
+  const rows=getRepeaterRows('mql-repeater');
+  // validate at least mql_field filled in each row
+  for(const r of rows){if(!r.mql_field||!r.mql_value){toast('error','Campo obrigatório','Preencha mql_field e mql_value em todos os critérios.');return;}}
+  const payload={
+    cliente:{nome:State.client.name,id:State.client.id},
+    field_conversion:State.shared.conversion,
+    field_type:State.shared.type,
+    registros:rows.map((r,i)=>({id:i+1,mql_field:r.mql_field,mql_value:r.mql_value,field_conversion:State.shared.conversion})),
+  };
+  console.info('[Witly] → wtl_mql_definition payload:',JSON.stringify(payload,null,2));
+  await sendWebhook('wtl_mql_definition','btn-submit-mql',payload,4,5,'mql_definition');
+}
+
+/* ═══ SUBMIT: launch_goals ══════════════════════════════════ */
+async function submitLaunchGoals(){
+  const pn=(id)=>{const v=g(id)?.value.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isNaN(n)?null:n;};
+  const pi=(id)=>{const n=parseInt(g(id)?.value,10);return isNaN(n)?null:n;};
+  const pdt=(id)=>{const v=g(id)?.value;if(!v)return null;const d=new Date(v);return isNaN(d.getTime())?null:d.toISOString();};
+  const payload={
+    cliente:{nome:State.client.name,id:State.client.id},
+    field_conversion:State.shared.conversion,
+    field_type:State.shared.type,
+    data:pdt('lg_data'),
+    utm_source:g('lg_utm_source')?.value.trim()||null,
+    utm_medium:g('lg_utm_medium')?.value.trim()||null,
+    meta_leads:pi('lg_meta_leads'),
+    meta_vendas:pi('lg_meta_vendas'),
+    meta_taxa_resp:pn('lg_meta_taxa_resp'),
+    meta_taxa_qual:pn('lg_meta_taxa_qual'),
+    meta_conversao:pn('lg_meta_conversao'),
+    meta_valor_invest:pn('lg_meta_valor_invest'),
+    meta_receita:pn('lg_meta_receita'),
+    meta_cpl:pn('lg_meta_cpl'),
+    meta_cpl_aceitavel:pn('lg_meta_cpl_aceitavel'),
+    meta_cpmql:pn('lg_meta_cpmql'),
+    meta_cpmql_aceitavel:pn('lg_meta_cpmql_aceitavel'),
+  };
+  console.info('[Witly] → wtl_launch_goals payload:',JSON.stringify(payload,null,2));
+  await sendWebhook('wtl_launch_goals','btn-submit-lg',payload,5,6,'launch_goals');
+}
+
+/* ═══ SUBMIT: prism_definition ══════════════════════════════ */
+async function submitPrismDefinition(){
+  const rows=getRepeaterRows('pd-repeater');
+  for(const r of rows){if(!r.field_name||!r.field_value){toast('error','Campo obrigatório','Preencha field_name e field_value em todos os elementos.');return;}}
+  const payload={
+    cliente:{nome:State.client.name,id:State.client.id},
+    field_conversion:State.shared.conversion,
+    field_type:State.shared.type,
+    registros:rows.map((r,i)=>({
+      id:i+1,
+      field_name:r.field_name,field_value:r.field_value,
+      field_class:r.field_class,field_audience:r.field_audience,
+      field_priority:r.field_priority?parseInt(r.field_priority,10):i+1,
+      field_conversion:State.shared.conversion,
+    })),
+  };
+  console.info('[Witly] → wtl_prism_definition payload:',JSON.stringify(payload,null,2));
+  await sendWebhook('wtl_prism_definition','btn-submit-pd',payload,6,7,'prism_definition');
+}
+
+/* ═══ SKIP OPTIONAL STEP ═════════════════════════════════════ */
+function skipStep(fromStep, toStep){
+  State.steps[fromStep]='skipped';
+  State.sent['step'+fromStep]={skipped:true};
+  toast('warn','Tabela pulada','Você pode voltar e preenchê-la depois.', 3000);
+  goStep(toStep);
+}
+
+/* ═══ SEND WEBHOOK ═══════════════════════════════════════════ */
+async function sendWebhook(tableName, btnId, payload, fromStep, toStep, sentKey){
+  const url=WEBHOOK_CONFIG[tableName];
+  const btn=g(btnId);
+  const orig=btn?.innerHTML;
+  if(btn){btn.disabled=true;btn.innerHTML='<div class="spinner"></div> Enviando…';}
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+    if(res.ok){
+      State.steps[fromStep]='done';
+      State.sent[sentKey]={ok:true, payload};
+      toast('success','Salvo!',`${tableName} enviado com sucesso.`);
+      if(toStep===7) buildSummary();
+      goStep(toStep);
+    } else {
+      let body='';try{body=await res.text();}catch(_){}
+      console.error('[Witly] ✗',tableName,res.status,body);
+      toast('error',`Erro ${res.status}`,body||'Verifique o n8n e o console (F12).');
+    }
+  }catch(err){
+    let msg=err.message||'Erro desconhecido';
+    if(msg==='Failed to fetch'||msg.includes('NetworkError')) msg='Não foi possível alcançar o webhook. Verifique a URL e se o workflow está publicado no n8n.';
+    console.error('[Witly] ✗ Exceção:',err);
+    toast('error','Falha ao enviar',msg);
+  }finally{
+    if(btn){btn.disabled=false;btn.innerHTML=orig||'Salvar e Continuar';}
+  }
+}
+
+/* ═══ SUMMARY PAGE ═══════════════════════════════════════════ */
+function buildSummary(){
+  const sc=g('summary-conversion');if(sc)sc.textContent=State.shared.conversion;
+  const items=[
+    {key:'campaign_definition',label:'wtl_campaign_definition',req:true},
+    {key:'idforms',            label:'wtl_idforms',            req:true},
+    {key:'mql_definition',     label:'wtl_mql_definition',     req:true},
+    {key:'launch_goals',       label:'wtl_launch_goals',       req:false},
+    {key:'prism_definition',   label:'wtl_prism_definition',   req:false},
+  ];
+  const list=g('summary-list');if(!list)return;
+  list.innerHTML=items.map(it=>{
+    const s=State.sent[it.key];
+    const ok=s&&s.ok;
+    const skip=s&&s.skipped;
+    let icon,status,cls;
+    if(ok){icon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';status='Enviado ao n8n';cls='ok';}
+    else if(skip){icon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';status='Pulado — preencher depois';cls='skip';}
+    else{icon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7B6897" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';status='Não enviado';cls='pending';}
+    return `<div class="summary-card"><div class="summary-icon ${cls}">${icon}</div><div><div class="summary-name">${it.label} ${it.req?'':'<span style="font-size:11px;color:var(--ink-3)">(opcional)</span>'}</div><div class="summary-status">${status}</div></div></div>`;
+  }).join('');
+}
+
+/* ═══ START OVER ═════════════════════════════════════════════ */
+function startOver(){
+  Object.keys(State.steps).forEach(k=>State.steps[k]='pending');
+  State.client={name:'',id:'',segment:''};
+  State.shared={conversion:'',type:'',business_unit:''};
+  State.shared_dates={date_start:null,date_end:null};
+  State.sent={};
+  Object.values(TI).forEach(ti=>ti?.reset?.());
+  document.getElementById('campaign-form')?.reset?.();
+  document.querySelectorAll('.has-error').forEach(el=>el.classList.remove('has-error'));
+  document.querySelectorAll('.f-err.show').forEach(el=>el.classList.remove('show'));
+  goStep(0);
+}
+
+/* ═══ INIT ═══════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',()=>{
+  initTagInputs();
+  setupCurrency();
+  State.steps[0]='current';
+  renderSidebar();
+
+  // Sync client field to state on change
+  g('client_name')?.addEventListener('change',()=>{
+    State.client.name=g('client_name')?.value||'';
+  });
+
+  // Client step: validate on continue
+  document.querySelector('#step-0 .btn-primary')?.addEventListener('click',e=>{
+    e.preventDefault();
+    State.client.name=g('client_name')?.value||'';
+    if(!State.client.name){g('err-client_name')?.classList.add('show');g('client_name')?.classList.add('has-error');return;}
+    g('err-client_name')?.classList.remove('show');g('client_name')?.classList.remove('has-error');
+    State.steps[0]='done';
+    goStep(1);
+  },{once:false});
+
+  // Live clear errors
+  g('shared_conversion')?.addEventListener('input',()=>{g('err-shared_conversion')?.classList.remove('show');g('shared_conversion')?.classList.remove('has-error');});
+  g('shared_type')?.addEventListener('change',()=>{g('err-shared_type')?.classList.remove('show');g('shared_type')?.classList.remove('has-error');});
+  g('client_name')?.addEventListener('change',()=>{g('err-client_name')?.classList.remove('show');g('client_name')?.classList.remove('has-error');});
+
+  // When date_start / date_end change in campaign_def, update shared state live
+  g('cd_date_start')?.addEventListener('change',()=>{ State.shared_dates.date_start=g('cd_date_start').value; syncAutoFields(); });
+  g('cd_date_end')?.addEventListener('change',()=>{ State.shared_dates.date_end=g('cd_date_end').value; syncAutoFields(); });
+
+  // Init repeaters with 1 row each
+  idfAddRow();
+  mqlAddRow();
+  pdAddRow();
+});
+
+/* ═══ TOOLTIP ENGINE (renderizado no body — sem clipping) ══ */
+(function(){
+  const box = document.createElement('div');
+  box.id = 'global-tip';
+  document.body.appendChild(box);
+
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('.tip[data-tip]');
+    if (!el || !el.dataset.tip) return;
+    box.textContent = el.dataset.tip;
+    box.classList.add('visible');
+    requestAnimationFrame(() => {
+      const r  = el.getBoundingClientRect();
+      const bw = box.offsetWidth, bh = box.offsetHeight;
+      let left = r.left + r.width / 2 - bw / 2;
+      let top  = r.top - bh - 10;
+      left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+      if (top < 6) top = r.bottom + 10; // flip below if no room above
+      box.style.left = left + 'px';
+      box.style.top  = top  + 'px';
+    });
+  });
+
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest('.tip[data-tip]')) box.classList.remove('visible');
+  });
+
+  window.addEventListener('scroll', () => box.classList.remove('visible'), true);
+})();
+</script>
+</body>
+</html>
