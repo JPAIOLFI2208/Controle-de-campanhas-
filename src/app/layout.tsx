@@ -10,7 +10,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Witly · Data Portal',
+  title: 'Witly · Controle de Campanhas',
   description: 'Cadastro e configuração de campanhas de clientes.',
 };
 

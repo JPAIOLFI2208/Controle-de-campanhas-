@@ -24,7 +24,7 @@ export function Step0Cliente() {
   return (
     <div className="step-page is-active">
       <div className="intro-hero">
-        <h2>Bem-vindo ao Witly Data Portal</h2>
+        <h2>Bem-vindo ao Controle de Campanhas</h2>
         <p>
           Configure uma nova campanha preenchendo as tabelas necessárias. O fluxo garante
           consistência entre todas as tabelas e envia cada registro diretamente para o n8n.

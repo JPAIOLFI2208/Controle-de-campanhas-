@@ -21,7 +21,7 @@ function LoginCard() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h1>Witly Data Portal</h1>
+        <h1>Controle de Campanhas</h1>
         <p>
           Faça login com sua conta Google @witly.digital para acessar o cadastro
           de campanhas.
