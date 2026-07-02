@@ -18,6 +18,7 @@ const SCHEMA: RepeaterFieldSchema<IdformRow>[] = [
 ];
 
 export function Step3IdForms() {
+  const client = useWizardStore((s) => s.client);
   const shared = useWizardStore((s) => s.shared);
   const idforms = useWizardStore((s) => s.idforms);
   const setIdforms = useWizardStore((s) => s.setIdforms);
@@ -27,9 +28,11 @@ export function Step3IdForms() {
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit() {
+    if (!client) return;
     setSubmitting(true);
     try {
       const payload = {
+        cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
         registros: idforms.map((r) => ({ ...r, field_conversion: shared.conversion })),

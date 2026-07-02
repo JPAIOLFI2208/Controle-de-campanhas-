@@ -1,4 +1,4 @@
-import type { FieldRule, FieldType, Step2ArrayField, Step2FormValues, Step2RuleKey } from '@/types/wizard';
+import type { ClientInfo, FieldRule, FieldType, Step2ArrayField, Step2FormValues, Step2RuleKey } from '@/types/wizard';
 import { parseCurrencyBR, parseDateTimeISO, parseIntOrNull } from '@/lib/format';
 
 export const ARRAY_FIELDS: Step2ArrayField[] = [
@@ -80,6 +80,7 @@ function isArrayField(key: Step2RuleKey): key is Step2ArrayField {
 }
 
 export interface CampaignDefinitionPayload {
+  cliente: { slug: string; nome: string };
   field_conversion: string;
   field_type: FieldType;
   business_unit: string | null;
@@ -110,14 +111,16 @@ export function buildCampaignDefinitionPayload(params: {
   conversion: string;
   businessUnit: string;
   form: Step2FormValues;
+  client: ClientInfo;
 }): CampaignDefinitionPayload {
-  const { fieldType, conversion, businessUnit, form } = params;
+  const { fieldType, conversion, businessUnit, form, client } = params;
   const rules = getStep2Rules(fieldType);
   const visible = (k: Step2RuleKey) => rules[k].visible;
   const valueOrHidden = <T>(k: Step2RuleKey, value: T): T | null | string[] =>
     visible(k) ? value : isArrayField(k) ? [] : null;
 
   return {
+    cliente: { slug: client.slug, nome: client.name },
     field_conversion: conversion,
     field_type: fieldType,
     business_unit: businessUnit || null,

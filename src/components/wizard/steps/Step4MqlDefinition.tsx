@@ -14,6 +14,7 @@ const SCHEMA: RepeaterFieldSchema<MqlRow>[] = [
 ];
 
 export function Step4MqlDefinition() {
+  const client = useWizardStore((s) => s.client);
   const shared = useWizardStore((s) => s.shared);
   const mql = useWizardStore((s) => s.mql);
   const setMql = useWizardStore((s) => s.setMql);
@@ -30,10 +31,12 @@ export function Step4MqlDefinition() {
       toast.error('Campo obrigatório', { description: 'Preencha mql_field e mql_value em todos os critérios.' });
       return;
     }
+    if (!client) return;
     setShowRowErrors(false);
     setSubmitting(true);
     try {
       const payload = {
+        cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
         // id sequencial por campanha (bug conhecido, herdado do fluxo atual — não corrigir aqui, ver doc de contexto D1)

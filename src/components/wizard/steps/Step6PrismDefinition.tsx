@@ -16,6 +16,7 @@ const SCHEMA: RepeaterFieldSchema<PrismRow>[] = [
 ];
 
 export function Step6PrismDefinition() {
+  const client = useWizardStore((s) => s.client);
   const shared = useWizardStore((s) => s.shared);
   const prism = useWizardStore((s) => s.prism);
   const setPrism = useWizardStore((s) => s.setPrism);
@@ -39,10 +40,12 @@ export function Step6PrismDefinition() {
       toast.error('Campo obrigatório', { description: 'Preencha field_name e field_value em todos os elementos.' });
       return;
     }
+    if (!client) return;
     setShowRowErrors(false);
     setSubmitting(true);
     try {
       const payload = {
+        cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
         registros: prism.map((r, i) => ({

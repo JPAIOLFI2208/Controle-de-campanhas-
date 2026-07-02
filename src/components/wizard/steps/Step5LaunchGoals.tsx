@@ -10,6 +10,7 @@ import { parseCurrencyBR, parseDateTimeISO, parseFloatOrNull, parseIntOrNull } f
 import { postWebhook } from '@/lib/api';
 
 export function Step5LaunchGoals() {
+  const client = useWizardStore((s) => s.client);
   const shared = useWizardStore((s) => s.shared);
   const launchGoals = useWizardStore((s) => s.launchGoals);
   const setLaunchGoals = useWizardStore((s) => s.setLaunchGoals);
@@ -26,9 +27,11 @@ export function Step5LaunchGoals() {
   }
 
   async function handleSubmit() {
+    if (!client) return;
     setSubmitting(true);
     try {
       const payload = {
+        cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
         data: parseDateTimeISO(launchGoals.data),

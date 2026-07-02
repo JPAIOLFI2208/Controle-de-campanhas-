@@ -13,6 +13,7 @@ import { postWebhook } from '@/lib/api';
 import type { Step2ArrayField } from '@/types/wizard';
 
 export function Step2CampaignDefinition() {
+  const client = useWizardStore((s) => s.client);
   const shared = useWizardStore((s) => s.shared);
   const step2 = useWizardStore((s) => s.step2);
   const setStep2 = useWizardStore((s) => s.setStep2);
@@ -24,7 +25,7 @@ export function Step2CampaignDefinition() {
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
 
-  if (!shared.type) return null;
+  if (!shared.type || !client) return null;
   const rules = getStep2Rules(shared.type);
 
   function updateArray(field: Step2ArrayField, tags: string[]) {
@@ -32,7 +33,7 @@ export function Step2CampaignDefinition() {
   }
 
   async function handleSubmit() {
-    if (!shared.type) return;
+    if (!shared.type || !client) return;
     const validation = validateStep2(shared.type, step2);
     if (Object.keys(validation).length) {
       setErrors(validation);
@@ -49,6 +50,7 @@ export function Step2CampaignDefinition() {
         conversion: shared.conversion,
         businessUnit: shared.businessUnit,
         form: step2,
+        client,
       });
       const result = await postWebhook('wtl_campaign_definition', payload);
       if (result.ok) {
