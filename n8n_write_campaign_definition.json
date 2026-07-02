@@ -1,0 +1,186 @@
+{
+  "name": "Witly Portal - Gravar Campaign Definition",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "campaign-definition",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-cd",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.cliente?.slug || $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-cd",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $node[\"Webhook Trigger\"].json;\nconst credentials = $node[\"Get Credentials DataTable\"].json;\n\n// Auxiliar para valores padrão (NULL para string vazia ou nulo)\nconst sqlVal = (val, isString = false) => {\n  if (val === null || val === undefined || val === '') return 'NULL';\n  return isString ? `'${val}'` : val;\n};\n\n// Auxiliar para formatar arrays no padrão Postgres\nconst sqlArray = (arr) => {\n  if (!Array.isArray(arr) || arr.length === 0) return 'ARRAY[]::varchar[]';\n  const formatted = arr.map(item => `'${item}'`).join(',');\n  return `ARRAY[${formatted}]::varchar[]`;\n};\n\nreturn {\n  json: {\n    mode: body.mode,\n    db_host: credentials.db_host,\n    db_name: credentials.db_name,\n    db_user: credentials.db_user,\n    db_password: credentials.db_password,\n    db_port: credentials.db_port,\n    \n    // Tratamento dos campos simples para SQL\n    field_conversion: sqlVal(body.field_conversion, true),\n    field_type: sqlVal(body.field_type, true),\n    is_active: body.is_active === true || body.is_active === 'true' ? true : false,\n    date_start: sqlVal(body.date_start, true),\n    date_end: sqlVal(body.date_end, true),\n    run_hotleads: body.run_hotleads === true || body.run_hotleads === 'true' ? true : false,\n    sta_time: sqlVal(body.sta_time),\n    lta_time: sqlVal(body.lta_time),\n    meta_inscritos: sqlVal(body.meta_inscritos),\n    meta_receita: sqlVal(body.meta_receita),\n    meta_lucro: sqlVal(body.meta_lucro),\n    meta_exposicao: sqlVal(body.meta_exposicao),\n    business_unit: sqlVal(body.business_unit, true),\n    \n    // Tratamento dos arrays para SQL\n    field_products: sqlArray(body.field_products),\n    gen_products: sqlArray(body.gen_products),\n    sale_products: sqlArray(body.sale_products),\n    bump_products: sqlArray(body.bump_products),\n    presale_products: sqlArray(body.presale_products),\n    upsell_products: sqlArray(body.upsell_products)\n  }\n};"
+      },
+      "id": "tratamento-dados-cd",
+      "name": "Tratamento de Dados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.mode }}",
+              "value2": "update"
+            }
+          ]
+        }
+      },
+      "id": "check-mode-cd",
+      "name": "Is Update Mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.wtl_campaign_definition SET is_active = {{ $json.is_active }}, date_start = {{ $json.date_start }}, date_end = {{ $json.date_end }}, run_hotleads = {{ $json.run_hotleads }}, sta_time = {{ $json.sta_time }}, lta_time = {{ $json.lta_time }}, meta_inscritos = {{ $json.meta_inscritos }}, meta_receita = {{ $json.meta_receita }}, meta_lucro = {{ $json.meta_lucro }}, meta_exposicao = {{ $json.meta_exposicao }}, field_products = {{ $json.field_products }}, gen_products = {{ $json.gen_products }}, sale_products = {{ $json.sale_products }}, bump_products = {{ $json.bump_products }}, presale_products = {{ $json.presale_products }}, upsell_products = {{ $json.upsell_products }}, business_unit = {{ $json.business_unit }} WHERE field_conversion = {{ $json.field_conversion }};",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "update-campaign-cd",
+      "name": "Update Campaign",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.wtl_campaign_definition (field_conversion, field_type, is_active, date_start, date_end, run_hotleads, sta_time, lta_time, meta_inscritos, meta_receita, meta_lucro, meta_exposicao, field_products, gen_products, sale_products, bump_products, presale_products, upsell_products, business_unit) VALUES ({{ $json.field_conversion }}, {{ $json.field_type }}, {{ $json.is_active }}, {{ $json.date_start }}, {{ $json.date_end }}, {{ $json.run_hotleads }}, {{ $json.sta_time }}, {{ $json.lta_time }}, {{ $json.meta_inscritos }}, {{ $json.meta_receita }}, {{ $json.meta_lucro }}, {{ $json.meta_exposicao }}, {{ $json.field_products }}, {{ $json.gen_products }}, {{ $json.sale_products }}, {{ $json.bump_products }}, {{ $json.presale_products }}, {{ $json.upsell_products }}, {{ $json.business_unit }});",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "insert-campaign-cd",
+      "name": "Insert Campaign",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Tratamento de Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tratamento de Dados": {
+      "main": [
+        [
+          {
+            "node": "Is Update Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Update Mode?": {
+      "main": [
+        [
+          {
+            "node": "Update Campaign",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert Campaign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d003-44bb-8cb2-20c2d3a3d248"
+}

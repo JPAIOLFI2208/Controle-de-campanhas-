@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { STEPS, SECTION_LABELS } from '@/lib/steps';
 import { useWizardStore } from '@/store/wizardStore';
 import type { StepKey } from '@/types/wizard';
@@ -16,6 +18,9 @@ export function Sidebar() {
   const currentStep = useWizardStore((s) => s.currentStep);
   const stepStatus = useWizardStore((s) => s.stepStatus);
   const goStep = useWizardStore((s) => s.goStep);
+  const pathname = usePathname();
+
+  const isPlanilha = pathname === '/wizard/planilha-ofertas-produtos';
 
   function handleNav(id: StepKey) {
     const status = stepStatus[id];
@@ -35,37 +40,88 @@ export function Sidebar() {
         </svg>
       </div>
 
-      <nav className="sidebar-steps">
-        {STEPS.map((step, index) => {
-          const status = stepStatus[step.id];
-          const prevSection = index > 0 ? STEPS[index - 1].section : null;
-          const showLabel = step.section !== prevSection;
-          const showSeparator = showLabel && index > 0;
+      <div className="sidebar-nav-tabs" style={{ display: 'flex', gap: '4px', padding: '10px 14px', borderBottom: '1px solid var(--s-div)' }}>
+        <Link
+          href="/wizard"
+          className={`nav-tab ${!isPlanilha ? 'active' : ''}`}
+          style={{
+            flex: 1,
+            textAlign: 'center',
+            padding: '8px 10px',
+            fontSize: '12px',
+            fontWeight: 600,
+            borderRadius: 'var(--r-xs)',
+            color: !isPlanilha ? '#fff' : 'rgba(255,255,255,0.4)',
+            background: !isPlanilha ? 'var(--brand)' : 'transparent',
+            textDecoration: 'none',
+            transition: 'all 0.15s',
+          }}
+        >
+          Campanhas
+        </Link>
+        <Link
+          href="/wizard/planilha-ofertas-produtos"
+          className={`nav-tab ${isPlanilha ? 'active' : ''}`}
+          style={{
+            flex: 1,
+            textAlign: 'center',
+            padding: '8px 10px',
+            fontSize: '12px',
+            fontWeight: 600,
+            borderRadius: 'var(--r-xs)',
+            color: isPlanilha ? '#fff' : 'rgba(255,255,255,0.4)',
+            background: isPlanilha ? 'var(--brand)' : 'transparent',
+            textDecoration: 'none',
+            transition: 'all 0.15s',
+          }}
+        >
+          Ofertas/Produtos
+        </Link>
+      </div>
 
-          return (
-            <div key={step.id}>
-              {showSeparator && <div className="step-sep" />}
-              {showLabel && <div className="step-section-label">{SECTION_LABELS[step.section]}</div>}
-              <div
-                className={`step-item${status === 'current' ? ' is-current' : ''}${status === 'pending' && step.id > currentStep ? ' is-disabled' : ''}`}
-                onClick={() => handleNav(step.id)}
-              >
-                <div className={`step-dot ${status}`}>
-                  {status === 'done' ? <CheckIcon /> : status === 'skipped' ? '—' : step.id + 1}
+      {isPlanilha ? (
+        <div style={{ padding: '20px 18px', color: 'rgba(255,255,255,0.6)', fontSize: '13px', lineHeight: '1.6' }}>
+          <p style={{ marginBottom: '14px' }}>
+            Esta ferramenta analisa a tabela de transações brutas de vendas e a compara com o cadastro oficial de produtos e ofertas (importado do Google Sheets via Fivetran).
+          </p>
+          <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: 'var(--r-sm)', border: '1px solid var(--s-div)' }}>
+            <span style={{ color: '#fff', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Objetivo:</span>
+            Identificar transações com códigos desconhecidos para que o time de projetos possa catalogá-los na planilha correspondente.
+          </div>
+        </div>
+      ) : (
+        <nav className="sidebar-steps">
+          {STEPS.map((step, index) => {
+            const status = stepStatus[step.id];
+            const prevSection = index > 0 ? STEPS[index - 1].section : null;
+            const showLabel = step.section !== prevSection;
+            const showSeparator = showLabel && index > 0;
+
+            return (
+              <div key={step.id}>
+                {showSeparator && <div className="step-sep" />}
+                {showLabel && <div className="step-section-label">{SECTION_LABELS[step.section]}</div>}
+                <div
+                  className={`step-item${status === 'current' ? ' is-current' : ''}${status === 'pending' && step.id > currentStep ? ' is-disabled' : ''}`}
+                  onClick={() => handleNav(step.id)}
+                >
+                  <div className={`step-dot ${status}`}>
+                    {status === 'done' ? <CheckIcon /> : status === 'skipped' ? '—' : step.id + 1}
+                  </div>
+                  <div className="step-label">
+                    <div className="step-name">{step.label}</div>
+                  </div>
+                  {step.badge && status === 'pending' && (
+                    <span className={`step-badge ${step.badge}`}>{step.badge === 'req' ? 'Req' : 'Opt'}</span>
+                  )}
+                  {status === 'done' && <span className="step-badge done-badge">✓</span>}
+                  {status === 'skipped' && <span className="step-badge skip-badge">pulado</span>}
                 </div>
-                <div className="step-label">
-                  <div className="step-name">{step.label}</div>
-                </div>
-                {step.badge && status === 'pending' && (
-                  <span className={`step-badge ${step.badge}`}>{step.badge === 'req' ? 'Req' : 'Opt'}</span>
-                )}
-                {status === 'done' && <span className="step-badge done-badge">✓</span>}
-                {status === 'skipped' && <span className="step-badge skip-badge">pulado</span>}
               </div>
-            </div>
-          );
-        })}
-      </nav>
+            );
+          })}
+        </nav>
+      )}
     </aside>
   );
 }

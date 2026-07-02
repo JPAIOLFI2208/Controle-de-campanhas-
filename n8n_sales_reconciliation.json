@@ -1,0 +1,164 @@
+{
+  "name": "Witly Portal - Reconciliação de Vendas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sales-reconciliation",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-reconcile",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-rec",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT t.field_product_code as product_code, t.field_product as product_name, t.conversion as conversion, COUNT(*) as transaction_count FROM public.wtl_transactions t LEFT JOIN google_sheets.wtl_offer_products op ON t.field_product_code = op.field_product_code WHERE op.field_product_code IS NULL AND t.field_product_code IS NOT NULL AND t.field_product_code != '' GROUP BY t.field_product_code, t.field_product, t.conversion ORDER BY transaction_count DESC;",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "get-missing-products",
+      "name": "Produtos Faltantes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT t.field_offer_code as offer_code, t.field_offer as offer_name, t.field_product_code as product_code, t.conversion as conversion, COUNT(*) as transaction_count FROM public.wtl_transactions t LEFT JOIN google_sheets.wtl_offer_products op ON t.field_offer_code = op.field_offer_code WHERE op.field_offer_code IS NULL AND t.field_offer_code IS NOT NULL AND t.field_offer_code != '' GROUP BY t.field_offer_code, t.field_offer, t.field_product_code, t.conversion ORDER BY transaction_count DESC;",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "get-missing-offers",
+      "name": "Ofertas Faltantes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const missingProducts = $node[\"Produtos Faltantes\"].all().map(i => i.json);\nconst missingOffers = $node[\"Ofertas Faltantes\"].all().map(i => i.json);\n\nreturn {\n  json: {\n    missingProducts,\n    missingOffers\n  }\n};"
+      },
+      "id": "merge-results",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        730,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Produtos Faltantes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ofertas Faltantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Produtos Faltantes": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ofertas Faltantes": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d002-44bb-8cb2-20c2d3a3d248"
+}

@@ -48,7 +48,7 @@ export function TagInput({ value, onChange, placeholder = 'Adicionar…', id, su
     return suggestions
       .filter((s) => !value.includes(s))
       .filter((s) => !q || s.toLowerCase().includes(q))
-      .slice(0, 8);
+      .slice(0, 100);
   }, [suggestions, draft, value]);
 
   const showDropdown = isOpen && filteredSuggestions.length > 0;
@@ -101,6 +101,45 @@ export function TagInput({ value, onChange, placeholder = 'Adicionar…', id, su
             addTags(text.split(/[,\n]+/));
           }}
         />
+        {suggestions && suggestions.length > 0 && (
+          <button
+            type="button"
+            className="tag-chevron-btn"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsOpen((prev) => !prev);
+              document.getElementById(id ?? '')?.focus();
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--ink-4)',
+              alignSelf: 'center',
+              marginLeft: 'auto',
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              style={{
+                transform: isOpen ? 'rotate(180deg)' : 'none',
+                transition: 'transform 0.15s',
+              }}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        )}
       </div>
       {showDropdown && (
         <div className="tag-suggestions">

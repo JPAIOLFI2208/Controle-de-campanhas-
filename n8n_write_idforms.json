@@ -1,0 +1,258 @@
+{
+  "name": "Witly Portal - Gravar IDForms",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "idforms",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-idf",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.cliente?.slug || $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-idf",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $node[\"Webhook Trigger\"].json[\"mode\"] }}",
+              "value2": "update"
+            }
+          ]
+        }
+      },
+      "id": "check-mode-idf",
+      "name": "Is Update Mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=DELETE FROM public.wtl_idforms WHERE field_conversion = '{{ $node[\"Webhook Trigger\"].json[\"field_conversion\"] }}' AND cod NOT IN ({{ ($node[\"Webhook Trigger\"].json[\"registros\"] || []).filter(r => r.cod !== null && r.cod !== undefined).map(r => r.cod).join(',') || '0' }});",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "delete-removed-idf",
+      "name": "Delete Removed Forms",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $node[\"Webhook Trigger\"].json.registros || [];\nconst credentials = $node[\"Get Credentials DataTable\"].json;\nconst field_conversion = $node[\"Webhook Trigger\"].json.field_conversion;\n\nreturn records.map(r => {\n  return {\n    json: {\n      ...r,\n      field_conversion,\n      db_host: credentials.db_host,\n      db_name: credentials.db_name,\n      db_user: credentials.db_user,\n      db_password: credentials.db_password,\n      db_port: credentials.db_port\n    }\n  };\n});"
+      },
+      "id": "split-records-idf",
+      "name": "Split Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.cod }}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "is-new-record-idf",
+      "name": "Is New Record?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.wtl_idforms (idform, action, url_page_host, url_page_path, field_action, field_conversion, field_conversion_type) VALUES ('{{ $json.idform }}', '{{ $json.action }}', '{{ $json.url_page_host }}', '{{ $json.url_page_path }}', '{{ $json.field_action }}', '{{ $json.field_conversion }}', '{{ $json.field_conversion_type }}');",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "insert-form-idf",
+      "name": "Insert Form",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.wtl_idforms SET idform = '{{ $json.idform }}', action = '{{ $json.action }}', url_page_host = '{{ $json.url_page_host }}', url_page_path = '{{ $json.url_page_path }}', field_action = '{{ $json.field_action }}', field_conversion_type = '{{ $json.field_conversion_type }}' WHERE cod = {{ $json.cod }};",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "update-form-idf",
+      "name": "Update Form",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Is Update Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Update Mode?": {
+      "main": [
+        [
+          {
+            "node": "Delete Removed Forms",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Removed Forms": {
+      "main": [
+        [
+          {
+            "node": "Split Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Records": {
+      "main": [
+        [
+          {
+            "node": "Is New Record?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Record?": {
+      "main": [
+        [
+          {
+            "node": "Insert Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d004-44bb-8cb2-20c2d3a3d248"
+}

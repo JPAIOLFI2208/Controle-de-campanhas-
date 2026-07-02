@@ -1,0 +1,159 @@
+{
+  "name": "Witly Portal - Gravar PRISM Definition",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prism-definition",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-prism",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.cliente?.slug || $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-prism",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.wtl_prism_definition WHERE field_conversion = '{{ $node[\"Webhook Trigger\"].json[\"field_conversion\"] }}';",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "delete-existing-prism",
+      "name": "Delete Existing Prism Rows",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $node[\"Webhook Trigger\"].json.registros || [];\nconst credentials = $node[\"Get Credentials DataTable\"].json;\nconst field_conversion = $node[\"Webhook Trigger\"].json.field_conversion;\n\nreturn records.map(r => {\n  return {\n    json: {\n      ...r,\n      field_conversion,\n      db_host: credentials.db_host,\n      db_name: credentials.db_name,\n      db_user: credentials.db_user,\n      db_password: credentials.db_password,\n      db_port: credentials.db_port\n    }\n  };\n});"
+      },
+      "id": "split-records-prism",
+      "name": "Split Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.wtl_prism_definition (id, field_name, field_value, field_conversion, field_class, field_audience, field_priority) VALUES (COALESCE((SELECT MAX(id) FROM public.wtl_prism_definition), 0) + 1, '{{ $json.field_name }}', '{{ $json.field_value }}', '{{ $json.field_conversion }}', '{{ $json.field_class || \"\" }}', '{{ $json.field_audience || \"\" }}', {{ $json.field_priority || 'NULL' }});",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "insert-prism",
+      "name": "Insert Prism",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Delete Existing Prism Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Existing Prism Rows": {
+      "main": [
+        [
+          {
+            "node": "Split Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Records": {
+      "main": [
+        [
+          {
+            "node": "Insert Prism",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d007-44bb-8cb2-20c2d3a3d248"
+}

@@ -1,0 +1,101 @@
+{
+  "name": "Witly Portal - Catálogo de Produtos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "products-catalog",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-products",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT field_product_code, field_product_name FROM google_sheets.wtl_offer_products WHERE field_product_name IS NOT NULL AND field_product_name != '';",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "get-products-dynamic",
+      "name": "Get Products Dynamic",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Get Products Dynamic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d001-44bb-8cb2-20c2d3a3d248"
+}

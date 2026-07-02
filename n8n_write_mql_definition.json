@@ -1,0 +1,159 @@
+{
+  "name": "Witly Portal - Gravar MQL Definition",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mql-definition",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-mql",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.cliente?.slug || $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-mql",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.wtl_mql_definition WHERE field_conversion = '{{ $node[\"Webhook Trigger\"].json[\"field_conversion\"] }}';",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $node[\"Get Credentials DataTable\"].json[\"db_host\"] }}",
+            "database": "={{ $node[\"Get Credentials DataTable\"].json[\"db_name\"] }}",
+            "user": "={{ $node[\"Get Credentials DataTable\"].json[\"db_user\"] }}",
+            "password": "={{ $node[\"Get Credentials DataTable\"].json[\"db_password\"] }}",
+            "port": "={{ $node[\"Get Credentials DataTable\"].json[\"db_port\"] || 5432 }}"
+          }
+        }
+      },
+      "id": "delete-existing-mql",
+      "name": "Delete Existing MQLs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $node[\"Webhook Trigger\"].json.registros || [];\nconst credentials = $node[\"Get Credentials DataTable\"].json;\nconst field_conversion = $node[\"Webhook Trigger\"].json.field_conversion;\n\nreturn records.map(r => {\n  return {\n    json: {\n      ...r,\n      field_conversion,\n      db_host: credentials.db_host,\n      db_name: credentials.db_name,\n      db_user: credentials.db_user,\n      db_password: credentials.db_password,\n      db_port: credentials.db_port\n    }\n  };\n});"
+      },
+      "id": "split-records-mql",
+      "name": "Split Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.wtl_mql_definition (id, mql_field, mql_value, field_conversion) VALUES (COALESCE((SELECT MAX(id) FROM public.wtl_mql_definition), 0) + 1, '{{ $json.mql_field }}', '{{ $json.mql_value }}', '{{ $json.field_conversion }}');",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "insert-record-mql",
+      "name": "Insert Record",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Delete Existing MQLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Existing MQLs": {
+      "main": [
+        [
+          {
+            "node": "Split Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Records": {
+      "main": [
+        [
+          {
+            "node": "Insert Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d005-44bb-8cb2-20c2d3a3d248"
+}

@@ -1,0 +1,159 @@
+{
+  "name": "Witly Portal - Gravar Launch Goals",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "launch-goals",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "webhook-lg",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "mXJKaymM1XVHytnS",
+          "mode": "list",
+          "cachedResultName": "admin.wtl_customers",
+          "cachedResultUrl": "/projects/JuxVmhgqXWGdsiRZ/datatables/mXJKaymM1XVHytnS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "key": "customer_slug",
+              "operator": "equal",
+              "value": "={{ $json.cliente?.slug || $json.slug }}"
+            }
+          ]
+        }
+      },
+      "id": "get-credentials-datatable-lg",
+      "name": "Get Credentials DataTable",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $node[\"Webhook Trigger\"].json;\nconst credentials = $node[\"Get Credentials DataTable\"].json;\n\n// Helper para formatar valores no padrão SQL\nconst sqlFormat = (val, isString = false) => {\n  if (val === null || val === undefined || val === '') return 'NULL';\n  return isString ? `'${val}'` : val;\n};\n\nreturn {\n  json: {\n    db_host: credentials.db_host,\n    db_name: credentials.db_name,\n    db_user: credentials.db_user,\n    db_password: credentials.db_password,\n    db_port: credentials.db_port,\n    \n    // Formatação das variáveis recebidas no webhook para a Query SQL\n    data: sqlFormat(body.data, true),\n    utm_source: sqlFormat(body.utm_source, true),\n    utm_medium: sqlFormat(body.utm_medium, true),\n    field_conversion: sqlFormat(body.field_conversion, true),\n    meta_leads: sqlFormat(body.meta_leads),\n    meta_taxa_resp: sqlFormat(body.meta_taxa_resp),\n    meta_taxa_qual: sqlFormat(body.meta_taxa_qual),\n    meta_valor_invest: sqlFormat(body.meta_valor_invest),\n    meta_cpl: sqlFormat(body.meta_cpl),\n    meta_cpmql: sqlFormat(body.meta_cpmql),\n    meta_cpl_aceitavel: sqlFormat(body.meta_cpl_aceitavel),\n    meta_cpmql_aceitavel: sqlFormat(body.meta_cpmql_aceitavel),\n    meta_conversao: sqlFormat(body.meta_conversao),\n    meta_receita: sqlFormat(body.meta_receita),\n    meta_vendas: sqlFormat(body.meta_vendas)\n  }\n};"
+      },
+      "id": "tratamento-dados-lg",
+      "name": "Tratamento de Dados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM public.wtl_launch_goals WHERE field_conversion = {{ $json.field_conversion }};",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "delete-existing-lg",
+      "name": "Delete Existing Goals",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.wtl_launch_goals (data, utm_source, utm_medium, field_conversion, meta_leads, meta_taxa_resp, meta_taxa_qual, meta_valor_invest, meta_cpl, meta_cpmql, meta_cpl_aceitavel, meta_cpmql_aceitavel, meta_conversao, meta_receita, meta_vendas) VALUES ({{ $json.data }}, {{ $json.utm_source }}, {{ $json.utm_medium }}, {{ $json.field_conversion }}, {{ $json.meta_leads }}, {{ $json.meta_taxa_resp }}, {{ $json.meta_taxa_qual }}, {{ $json.meta_valor_invest }}, {{ $json.meta_cpl }}, {{ $json.meta_cpmql }}, {{ $json.meta_cpl_aceitavel }}, {{ $json.meta_cpmql_aceitavel }}, {{ $json.meta_conversao }}, {{ $json.meta_receita }}, {{ $json.meta_vendas }});",
+        "options": {
+          "connectionOverride": {
+            "host": "={{ $json.db_host }}",
+            "database": "={{ $json.db_name }}",
+            "user": "={{ $json.db_user }}",
+            "password": "={{ $json.db_password }}",
+            "port": "={{ $json.db_port || 5432 }}"
+          }
+        }
+      },
+      "id": "insert-lg",
+      "name": "Insert Goals",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Credentials DataTable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Credentials DataTable": {
+      "main": [
+        [
+          {
+            "node": "Tratamento de Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tratamento de Dados": {
+      "main": [
+        [
+          {
+            "node": "Delete Existing Goals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Existing Goals": {
+      "main": [
+        [
+          {
+            "node": "Insert Goals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "f9b8c3f1-d006-44bb-8cb2-20c2d3a3d248"
+}

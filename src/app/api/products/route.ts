@@ -19,9 +19,34 @@ export async function GET(request: NextRequest) {
 
   const url = process.env.N8N_WEBHOOK_PRODUCTS_CATALOG;
   if (!url) {
-    // Webhook ainda não existe no n8n — degrada graciosamente para "sem sugestões"
-    // em vez de quebrar o wizard, já que este recurso é um complemento opcional.
-    return NextResponse.json({ ok: true, products: [] });
+    // Webhook ainda não existe no n8n — retorna mock data para homologação e teste
+    const mockProducts: Record<string, { code: string; name: string }[]> = {
+      nutrology: [
+        { code: 'prod-nutro-01', name: 'Curso de Nutrologia Master' },
+        { code: 'prod-nutro-02', name: 'Fórmula da Mente Saudável' },
+        { code: 'prod-nutro-03', name: 'Workshop de Emagrecimento Científico' },
+        { code: 'prod-nutro-04', name: 'Mentoria Black Nutrology' },
+        { code: 'prod-nutro-05', name: 'Nutrology Pocket Guide' },
+      ],
+      vtsd: [
+        { code: 'prod-vtsd-01', name: 'Venda Todo Santo Dia - Curso' },
+        { code: 'prod-vtsd-02', name: 'Imersão VTSD Presencial' },
+        { code: 'prod-vtsd-03', name: 'Comunidade VTSD Black' },
+        { code: 'prod-vtsd-04', name: 'Mentoria Escala 10x' },
+      ],
+      planfinanceiro: [
+        { code: 'prod-plan-01', name: 'Meu Planner Financeiro 2026' },
+        { code: 'prod-plan-02', name: 'Curso Dominando Suas Finanças' },
+        { code: 'prod-plan-03', name: 'Planilha de Gastos Automática' },
+      ],
+    };
+    const products = mockProducts[slug] || [
+      { code: 'prod-gen-01', name: 'Curso Geral de Marketing Digital' },
+      { code: 'prod-gen-02', name: 'Comunidade Witly VIP' },
+      { code: 'prod-gen-03', name: 'Mentoria Business Elite' },
+      { code: 'prod-gen-04', name: 'Ebook: O Guia do Lançamento' },
+    ];
+    return NextResponse.json({ ok: true, products });
   }
 
   try {
