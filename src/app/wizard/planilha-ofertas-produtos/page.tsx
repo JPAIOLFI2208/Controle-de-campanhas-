@@ -29,10 +29,8 @@ export default function PlanilhaOfertasProdutosPage() {
   } | null>(null);
 
   useEffect(() => {
-    if (!selectedSlug) {
-      setData(null);
-      return;
-    }
+    if (!selectedSlug) return;
+    let cancelled = false;
 
     async function loadData() {
       setLoading(true);
@@ -42,6 +40,7 @@ export default function PlanilhaOfertasProdutosPage() {
           throw new Error('Falha ao carregar os dados de conferência.');
         }
         const json = await res.json();
+        if (cancelled) return;
         if (json.ok) {
           setData({
             missingProducts: json.missingProducts || [],
@@ -51,15 +50,20 @@ export default function PlanilhaOfertasProdutosPage() {
           toast.error('Erro na resposta', { description: json.error || 'Erro desconhecido' });
         }
       } catch (err) {
-        toast.error('Erro de rede', {
-          description: err instanceof Error ? err.message : 'Não foi possível conectar ao servidor.',
-        });
+        if (!cancelled) {
+          toast.error('Erro de rede', {
+            description: err instanceof Error ? err.message : 'Não foi possível conectar ao servidor.',
+          });
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSlug]);
 
   const clientName = CLIENTS.find((c) => c.slug === selectedSlug)?.name || '';

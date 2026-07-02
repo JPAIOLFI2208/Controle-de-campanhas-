@@ -80,6 +80,7 @@ function isArrayField(key: Step2RuleKey): key is Step2ArrayField {
 }
 
 export interface CampaignDefinitionPayload {
+  mode: 'insert';
   cliente: { slug: string; nome: string };
   field_conversion: string;
   field_type: FieldType;
@@ -120,6 +121,7 @@ export function buildCampaignDefinitionPayload(params: {
     visible(k) ? value : isArrayField(k) ? [] : null;
 
   return {
+    mode: 'insert',
     cliente: { slug: client.slug, nome: client.name },
     field_conversion: conversion,
     field_type: fieldType,

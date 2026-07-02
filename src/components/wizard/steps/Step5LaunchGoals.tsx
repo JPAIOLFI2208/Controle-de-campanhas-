@@ -31,6 +31,7 @@ export function Step5LaunchGoals() {
     setSubmitting(true);
     try {
       const payload = {
+        mode: 'insert' as const,
         cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,

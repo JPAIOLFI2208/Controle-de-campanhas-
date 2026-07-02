@@ -36,11 +36,13 @@ export function Step4MqlDefinition() {
     setSubmitting(true);
     try {
       const payload = {
+        mode: 'insert' as const,
         cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
-        // id sequencial por campanha (bug conhecido, herdado do fluxo atual — não corrigir aqui, ver doc de contexto D1)
-        registros: mql.map((r, i) => ({ id: i + 1, mql_field: r.mql_field, mql_value: r.mql_value, field_conversion: shared.conversion })),
+        // id não é enviado — o fluxo do n8n gera via MAX(id)+1 direto no INSERT,
+        // resolvendo o bug antigo de ids duplicados (doc de contexto D1).
+        registros: mql.map((r) => ({ mql_field: r.mql_field, mql_value: r.mql_value, field_conversion: shared.conversion })),
       };
       const result = await postWebhook('wtl_mql_definition', payload);
       if (result.ok) {

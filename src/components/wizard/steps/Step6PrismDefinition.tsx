@@ -45,11 +45,12 @@ export function Step6PrismDefinition() {
     setSubmitting(true);
     try {
       const payload = {
+        mode: 'insert' as const,
         cliente: { slug: client.slug, nome: client.name },
         field_conversion: shared.conversion,
         field_type: shared.type,
+        // id não é enviado — o fluxo do n8n gera via MAX(id)+1 direto no INSERT.
         registros: prism.map((r, i) => ({
-          id: i + 1,
           field_name: r.field_name,
           field_value: r.field_value,
           field_class: r.field_class,
