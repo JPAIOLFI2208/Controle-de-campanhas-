@@ -17,6 +17,11 @@ export interface ClientInfo {
   slug: string;
 }
 
+export interface ProductCatalogEntry {
+  code: string;
+  name: string;
+}
+
 export interface SharedFields {
   conversion: string;
   type: FieldType | '';

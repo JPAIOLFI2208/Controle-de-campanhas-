@@ -1,4 +1,4 @@
-import type { TableName } from '@/types/wizard';
+import type { ProductCatalogEntry, TableName } from '@/types/wizard';
 
 export interface WebhookResult {
   ok: boolean;
@@ -19,5 +19,16 @@ export async function postWebhook(table: TableName, payload: unknown): Promise<W
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro desconhecido';
     return { ok: false, error: 'network', message };
+  }
+}
+
+export async function fetchProductCatalog(slug: string): Promise<ProductCatalogEntry[]> {
+  try {
+    const res = await fetch(`/api/products?slug=${encodeURIComponent(slug)}`);
+    if (!res.ok) return [];
+    const data = (await res.json()) as { ok: boolean; products?: ProductCatalogEntry[] };
+    return data.products ?? [];
+  } catch {
+    return [];
   }
 }

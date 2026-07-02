@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { CLIENTS, getClientBySlug } from '@/lib/clients';
 import { useWizardStore } from '@/store/wizardStore';
+import { fetchProductCatalog } from '@/lib/api';
 
 export function Step0Cliente() {
   const client = useWizardStore((s) => s.client);
   const setClient = useWizardStore((s) => s.setClient);
+  const setProductCatalog = useWizardStore((s) => s.setProductCatalog);
   const markStepStatus = useWizardStore((s) => s.markStepStatus);
   const goStep = useWizardStore((s) => s.goStep);
   const [error, setError] = useState(false);
@@ -67,6 +69,10 @@ export function Step0Cliente() {
               if (c) {
                 setClient(c);
                 setError(false);
+                // Busca produtos já cadastrados deste cliente para sugerir nos
+                // campos de produto do campaign_definition — falha em silêncio
+                // (fetchProductCatalog nunca rejeita) se o webhook não existir ainda.
+                fetchProductCatalog(c.slug).then(setProductCatalog);
               }
             }}
           >

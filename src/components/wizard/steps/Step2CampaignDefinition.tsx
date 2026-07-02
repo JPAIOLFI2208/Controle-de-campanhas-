@@ -21,12 +21,14 @@ export function Step2CampaignDefinition() {
   const markStepStatus = useWizardStore((s) => s.markStepStatus);
   const markSent = useWizardStore((s) => s.markSent);
   const goStep = useWizardStore((s) => s.goStep);
+  const productCatalog = useWizardStore((s) => s.productCatalog);
 
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
 
   if (!shared.type || !client) return null;
   const rules = getStep2Rules(shared.type);
+  const productSuggestions = productCatalog.map((p) => p.name);
 
   function updateArray(field: Step2ArrayField, tags: string[]) {
     setStep2({ [field]: tags } as Partial<typeof step2>);
@@ -359,13 +361,13 @@ export function Step2CampaignDefinition() {
         </div>
         <div className="products-grid">
           <FormField label="field_products" hidden={!rules.field_products.visible} tooltip="Produtos principais do funil desta campanha (array de texto).">
-            <TagInput value={step2.field_products} onChange={(v) => updateArray('field_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.field_products} onChange={(v) => updateArray('field_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>
           </FormField>
           <FormField label="gen_products" hidden={!rules.gen_products.visible} tooltip="Produtos de geração (topo de funil), usados na fase de captação de leads.">
-            <TagInput value={step2.gen_products} onChange={(v) => updateArray('gen_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.gen_products} onChange={(v) => updateArray('gen_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>
@@ -377,25 +379,25 @@ export function Step2CampaignDefinition() {
             tooltip="Produtos comercializados na venda principal da campanha."
             error={errors.sale_products ? 'Adicione ao menos um produto de venda.' : undefined}
           >
-            <TagInput value={step2.sale_products} onChange={(v) => updateArray('sale_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.sale_products} onChange={(v) => updateArray('sale_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>
           </FormField>
           <FormField label="bump_products" hidden={!rules.bump_products.visible} tooltip="Order bumps: produtos oferecidos durante o checkout para aumentar o ticket médio.">
-            <TagInput value={step2.bump_products} onChange={(v) => updateArray('bump_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.bump_products} onChange={(v) => updateArray('bump_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>
           </FormField>
           <FormField label="presale_products" hidden={!rules.presale_products.visible} tooltip="Produtos vendidos na pré-venda / early bird antes da abertura oficial do carrinho.">
-            <TagInput value={step2.presale_products} onChange={(v) => updateArray('presale_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.presale_products} onChange={(v) => updateArray('presale_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>
           </FormField>
           <FormField label="upsell_products" hidden={!rules.upsell_products.visible} tooltip="Produtos oferecidos no pós-venda como upsell.">
-            <TagInput value={step2.upsell_products} onChange={(v) => updateArray('upsell_products', v)} placeholder="Adicionar produto…" />
+            <TagInput value={step2.upsell_products} onChange={(v) => updateArray('upsell_products', v)} placeholder="Adicionar produto…" suggestions={productSuggestions} />
             <span className="tag-hint">
               <span className="kbd">Enter</span> ou <span className="kbd">,</span> para confirmar
             </span>

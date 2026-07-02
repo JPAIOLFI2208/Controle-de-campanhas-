@@ -5,6 +5,7 @@ import type {
   LaunchGoalsForm,
   MqlRow,
   PrismRow,
+  ProductCatalogEntry,
   SentLogEntry,
   SharedDates,
   SharedFields,
@@ -81,8 +82,10 @@ interface WizardState {
   launchGoals: LaunchGoalsForm;
   prism: PrismRow[];
   sentLog: Partial<Record<TableName, SentLogEntry>>;
+  productCatalog: ProductCatalogEntry[];
 
   setClient: (client: ClientInfo) => void;
+  setProductCatalog: (products: ProductCatalogEntry[]) => void;
   setShared: (patch: Partial<SharedFields>) => void;
   setSharedDates: (patch: Partial<SharedDates>) => void;
   setStep2: (patch: Partial<Step2FormValues>) => void;
@@ -120,8 +123,10 @@ export const useWizardStore = create<WizardState>((set, get) => ({
   launchGoals: { ...emptyLaunchGoals },
   prism: [emptyPrismRow()],
   sentLog: {},
+  productCatalog: [],
 
-  setClient: (client) => set({ client }),
+  setClient: (client) => set({ client, productCatalog: [] }),
+  setProductCatalog: (products) => set({ productCatalog: products }),
   setShared: (patch) => set((s) => ({ shared: { ...s.shared, ...patch } })),
   setSharedDates: (patch) => set((s) => ({ sharedDates: { ...s.sharedDates, ...patch } })),
   setStep2: (patch) => set((s) => ({ step2: { ...s.step2, ...patch } })),
@@ -169,5 +174,6 @@ export const useWizardStore = create<WizardState>((set, get) => ({
       launchGoals: { ...emptyLaunchGoals },
       prism: [emptyPrismRow()],
       sentLog: {},
+      productCatalog: [],
     }),
 }));
